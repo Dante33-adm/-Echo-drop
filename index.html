@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09101d" />
+  <title>Echo Drop</title>
+  <style>
+    :root {
+      --bg1: #09101d; --bg2: #132238;
+      --panel: rgba(12, 20, 36, 0.9); --panel-2: rgba(24, 39, 68, 0.96);
+      --border: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9; --muted: #94a3b8;
+      --accent: #38bdf8; --accent2: #a78bfa; --gold: #fbbf24; --gem: #22d3ee; --ok: #34d399; --danger: #fb7185;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(180deg, var(--bg1), var(--bg2)); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text); touch-action: none; }
+    #app { position: relative; width: 100vw; height: 100vh; height: 100dvh; max-width: 540px; margin: 0 auto; overflow: hidden; }
+    canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; z-index: 1; }
+
+    .hud { position: absolute; top: 0; left: 0; right: 0; padding: max(10px, env(safe-area-inset-top)) 10px 6px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; pointer-events: none; z-index: 12; transition: opacity 0.3s; }
+    .hud-left { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(10px); border-radius: 14px; padding: 6px 10px; min-width: 90px; }
+    .pill-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .pill-val { font-size: 16px; font-weight: 800; line-height: 1.1; }
+    .pill-sub { font-size: 10px; color: var(--accent); }
+
+    .icon-row { display: flex; gap: 6px; pointer-events: auto; }
+    .btn-icon {
+      width: 48px; height: 48px; border-radius: 15px;
+      border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--text); font-size: 20px; cursor: pointer;
+      display: grid; place-items: center; position: relative;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .btn-icon:active { transform: scale(0.93); }
+    .ico-tag { position: absolute; bottom: 2px; font-size: 8px; font-weight: 800; color: var(--muted); }
+
+    .bar { height: 8px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent2), var(--danger)); transition: width 0.25s; }
+
+    /* Бос і Клан — зліва посередині */
+    .side-left { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 11px; z-index: 12; transition: opacity 0.3s; }
+    .side-btn {
+      width: 66px; height: 66px; border-radius: 20px;
+      border: 1px solid rgba(167,139,250,0.65); background: var(--panel-2);
+      color: var(--text); font-size: 10px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    }
+    .side-btn.clan { border-color: rgba(52,211,153,0.65); }
+    .side-btn span { font-size: 24px; line-height: 1; }
+    .side-btn:active { transform: scale(0.93); }
+
+    /* Навички — справа посередині */
+    .skills-bar { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 9px; z-index: 12; transition: opacity 0.3s; }
+    .skill-btn {
+      width: 66px; height: 60px; border-radius: 18px;
+      border: 1px solid rgba(56,189,248,0.65); background: var(--panel-2);
+      color: var(--text); font-size: 9px; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      cursor: pointer; position: relative; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    .skill-btn.sup { border-color: rgba(52,211,153,0.65); }
+    .skill-btn.info-btn { height: 34px; border-radius: 12px; border-color: rgba(251,191,36,0.55); font-size: 10px; }
+    .skill-btn span { font-size: 20px; line-height: 1; }
+    .skill-btn:active { transform: scale(0.93); }
+    .skill-cd { position: absolute; inset: 0; background: rgba(2,6,23,0.82); display: grid; place-items: center; font-size: 13px; }
+
+    .bottom-dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 9px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(9,16,29,0), rgba(9,16,29,0.95) 26%, rgba(9,16,29,0.99)); z-index: 12; transition: opacity 0.3s; }
+    .shop-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .upg { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 8px 5px; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; box-shadow: 0 4px 0 rgba(2,6,23,0.75); }
+    .upg.can { border-color: rgba(56,189,248,0.9); }
+    .upg.lock { opacity: 0.58; }
+    .upg:active { transform: translateY(2px); }
+    .upg strong { font-size: 12px; }
+    .upg small { font-size: 9px; color: var(--muted); }
+    .upg span { font-size: 12px; font-weight: 800; color: var(--gold); }
+
+    /* Об’ємні нижні кнопки (6 вкладок включно з Інвентарем) */
+    .nav-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+    .tab {
+      border: 1px solid rgba(148,163,184,0.32);
+      background: linear-gradient(180deg, rgba(30,49,84,0.96), rgba(15,26,46,0.98));
+      color: var(--text); border-radius: 13px; padding: 7px 2px;
+      font-size: 9.5px; font-weight: 800; cursor: pointer; position: relative;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      box-shadow: 0 4px 0 rgba(2,6,23,0.85);
+    }
+    .tab i.ico { font-style: normal; font-size: 16px; line-height: 1; }
+    .tab.active { border-color: var(--accent); background: linear-gradient(180deg, rgba(56,189,248,0.35), rgba(18,38,68,0.98)); box-shadow: 0 4px 0 rgba(14,116,144,0.9); }
+    .tab:active { transform: translateY(2px); }
+    .badge { position: absolute; top: -4px; right: 2px; background: var(--danger); color: #fff; font-size: 9px; padding: 1px 4px; border-radius: 999px; }
+
+    .amoled-hide .hud, .amoled-hide .side-left, .amoled-hide .skills-bar, .amoled-hide .bottom-dock { opacity: 0.1; }
+    .amoled-hide .bottom-dock:hover, .amoled-hide .hud:hover { opacity: 1; }
+
+    .drawer { position: fixed; inset: 0; background: rgba(5,10,20,0.84); backdrop-filter: blur(8px); display: none; align-items: flex-end; justify-content: center; z-index: 30; }
+    .drawer.open { display: flex; }
+    .sheet { width: 100%; max-width: 540px; max-height: 86vh; background: #0e192d; border-top-left-radius: 22px; border-top-right-radius: 22px; border: 1px solid var(--border); padding: 16px 13px max(20px, env(safe-area-inset-bottom)); overflow-y: auto; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sheet-head h2 { margin: 0; font-size: 17px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 13px; padding: 11px; margin-bottom: 8px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.primary { border-color: var(--accent); background: rgba(56,189,248,0.22); }
+    .btn.gold { border-color: var(--gold); background: rgba(251,191,36,0.22); color: #fde68a; }
+    .btn.gem { border-color: var(--gem); background: rgba(34,211,238,0.22); color: #a5f3fc; }
+    .btn.ok { border-color: var(--ok); background: rgba(52,211,153,0.2); color: #a7f3d0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .swatches { display: flex; gap: 8px; margin-top: 8px; }
+    .swatch { width: 30px; height: 30px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; }
+    .swatch.active { border-color: #fff; transform: scale(1.1); }
+    textarea, input[type="range"], input[type="text"] { width: 100%; }
+    textarea, input[type="text"] { background: #08101d; color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px; font-size: 12px; }
+    textarea { min-height: 58px; font-size: 11px; }
+
+    /* Анімація відкриття сундука */
+    .chest-stage { text-align: center; padding: 12px; border-radius: 16px; border: 1px solid rgba(251,191,36,0.35); background: radial-gradient(circle at top, rgba(251,191,36,0.16), rgba(8,16,29,0.9)); margin-bottom: 10px; }
+    .chest-emoji { font-size: 54px; display: inline-block; transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+    .chest-emoji.pop { transform: scale(1.28) rotate(-6deg); }
+    .drop-chip { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border); background: rgba(15,23,42,0.85); margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px; }
+    .rarity-rare { border-color: rgba(34,211,238,0.65); color: #a5f3fc; }
+    .rarity-epic { border-color: rgba(167,139,250,0.75); color: #ddd6fe; }
+    .rarity-mythic { border-color: rgba(251,191,36,0.85); color: #fde68a; }
+
+    .toast { position: fixed; top: 94px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.96); border: 1px solid var(--gem); padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; z-index: 40; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="c"></canvas>
+
+    <div class="hud">
+      <div class="hud-left">
+        <div class="pill">
+          <div class="pill-lbl" data-i18n="essence">Есенція</div>
+          <div class="pill-val" id="essenceVal">0</div>
+          <div class="pill-sub" id="epsVal">+0/s</div>
+        </div>
+        <div class="pill">
+          <div class="pill-lbl" data-i18n="gems">Кристали</div>
+          <div class="pill-val" style="color:var(--gem)" id="gemsVal">0</div>
+          <div class="pill-sub" id="comboVal">x1 · EU-1</div>
+        </div>
+      </div>
+      <div class="icon-row">
+        <button class="btn-icon" id="amoledBtn" title="AMOLED">🌑<span class="ico-tag">OLED</span></button>
+        <button class="btn-icon" id="settingsBtn" title="Settings">⚙️<span class="ico-tag">CFG</span></button>
+      </div>
+    </div>
+
+    <div class="side-left">
+      <button class="side-btn" id="bossBtn"><span>👾</span>BOSS</button>
+      <button class="side-btn clan" id="clanBtn"><span>🛡️</span>CLAN</button>
+    </div>
+
+    <div class="skills-bar">
+      <button class="skill-btn" id="skillWave" title="Хвиля"><span>🌊</span>WAVE<div class="skill-cd" id="cdWave" style="display:none"></div></button>
+      <button class="skill-btn" id="skillOver" title="Перевантаження"><span>⚡</span>2X<div class="skill-cd" id="cdOver" style="display:none"></div></button>
+      <button class="skill-btn sup" id="skillShield" title="Резонанс"><span>🛡️</span>ECHO<div class="skill-cd" id="cdShield" style="display:none"></div></button>
+      <button class="skill-btn info-btn" id="skillsInfoBtn">📖 Скіли</button>
+    </div>
+
+    <div class="bottom-dock">
+      <div class="shop-row">
+        <button class="upg" id="upgBall"><strong data-i18n="upgBall">+1 Куля</strong><small id="lvlBall">3/28</small><span id="costBall">34</span></button>
+        <button class="upg" id="upgPower"><strong data-i18n="upgPower">Сила</strong><small id="lvlPower">1</small><span id="costPower">20</span></button>
+        <button class="upg" id="upgTower"><strong data-i18n="upgTower">Вежа</strong><small id="lvlTower">1/10</small><span id="costTower">60</span></button>
+      </div>
+      <div class="nav-tabs">
+        <button class="tab active" data-tab="play"><i class="ico">🎮</i><span data-i18n="tabPlay">Гра</span></button>
+        <button class="tab" data-tab="chest"><i class="ico">🧰</i><span data-i18n="tabChest">Сундук</span></button>
+        <button class="tab" data-tab="inv"><i class="ico">🎒</i><span>Інвентар</span></button>
+        <button class="tab" data-tab="skins"><i class="ico">✨</i><span data-i18n="tabSkins">Скіни</span></button>
+        <button class="tab" data-tab="gemShop"><i class="ico">💎</i><span data-i18n="tabGemShop">Магазин</span></button>
+        <button class="tab" data-tab="ach"><i class="ico">🏆</i><span data-i18n="tabAch">Ачівки</span><i class="badge" id="achBadge" style="display:none">!</i></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer" id="drawer"><div class="sheet" id="sheet"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const rad = Math.min(r || 0, w / 2, h / 2);
+          this.beginPath();
+          this.moveTo(x + rad, y);
+          this.arcTo(x + w, y, x + w, y + h, rad);
+          this.arcTo(x + w, y + h, x, y + h, rad);
+          this.arcTo(x, y + h, x, y, rad);
+          this.arcTo(x, y, x + w, y, rad);
+          this.closePath();
+          return this;
+        };
+      }
+
+      const GAME_NAME = 'Echo Drop';
+      const SAVE_KEY = 'echo_drop_v3';
+      const GEM_RATE_UAH = 2;
+      const BOSS_COOLDOWN_MS = 10 * 60 * 1000;
+
+      const SKILLS_GUIDE = [
+        { id: 'wave', role: 'Бойова', name: '🌊 Хвиля (WAVE)', cd: '18 с', desc: 'Підкидає всі кулі вгору, створює ударне кільце та завдає миттєвої шкоди босу (якщо активний рейд).' },
+        { id: 'over', role: 'Бойова', name: '⚡ Перевантаження (2X)', cd: '30 с', desc: 'Подвоює дохід есенції та прискорює заповнення комбо на 12 секунд.' },
+        { id: 'echo', role: 'Сапорт', name: '🛡️ Резонанс (ECHO)', cd: '24 с', desc: 'Магнітить кулі до центру вежі, додає +5 кристалів і захищає комбо-множник від скидання на 10 секунд.' },
+        { id: 'tap', role: 'Бойова', name: '👆 Імпульс дотику', cd: '0 с', desc: 'Тап по полю підкидає найближчі кулі, дає базовий бонус і заряджає комбо.' }
+      ];
+
+      const SERVERS = [
+        { id: 'EU-1', activePlayers: 48, hpMult: 1.0 },
+        { id: 'UA-2', activePlayers: 142, hpMult: 2.2 },
+        { id: 'GL-3', activePlayers: 390, hpMult: 4.5 }
+      ];
+      const BALL_SKINS = [
+        { id: 'classic', name: 'Classic', priceUah: 0, gems: 0, ring: false },
+        { id: 'neon', name: 'Neon Core', priceUah: 60, gems: 30, ring: true },
+        { id: 'solar', name: 'Solar Orb', priceUah: 64, gems: 32, ring: true },
+        { id: 'frost', name: 'Frost Glass', priceUah: 58, gems: 29, ring: false }
+      ];
+      const TRAIL_SKINS = [
+        { id: 'star', name: 'Зоряний хвіст', priceUah: 0, gems: 0 },
+        { id: 'comet', name: 'Комета', priceUah: 60, gems: 30 },
+        { id: 'ember', name: 'Іскри', priceUah: 62, gems: 31 },
+        { id: 'prism', name: 'Призма', priceUah: 66, gems: 33 }
+      ];
+      const COLORS = ['#38bdf8', '#fbbf24', '#c084fc', '#34d399', '#fb7185', '#f8fafc'];
+      const GEM_PACKS = [{ gems: 15, uah: 30 }, { gems: 30, uah: 60 }, { gems: 50, uah: 100 }];
+
+      const I18N = {
+        uk: { essence:'Есенція', gems:'Кристали', upgBall:'+1 Куля', upgPower:'Сила', upgTower:'Вежа', tabPlay:'Гра', tabChest:'Сундук', tabSkins:'Скіни', tabGemShop:'Магазин', tabAch:'Ачівки', claimed:'Отримано', bossTitle:'Бос сервера', clanTitle:'Клан', settingsTitle:'Налаштування', lang:'Мова', theme:'Тема', reset:'Скинути' },
+        en: { essence:'Essence', gems:'Gems', upgBall:'+1 Ball', upgPower:'Power', upgTower:'Tower', tabPlay:'Play', tabChest:'Chests', tabSkins:'Skins', tabGemShop:'Shop', tabAch:'Quests', claimed:'Claimed', bossTitle:'Server Boss', clanTitle:'Clan', settingsTitle:'Settings', lang:'Language', theme:'Theme', reset:'Reset' },
+        ru: { essence:'Эссенция', gems:'Кристаллы', upgBall:'+1 Шар', upgPower:'Сила', upgTower:'Башня', tabPlay:'Игра', tabChest:'Сундук', tabSkins:'Скины', tabGemShop:'Магазин', tabAch:'Ачивки', claimed:'Получено', bossTitle:'Босс сервера', clanTitle:'Клан', settingsTitle:'Настройки', lang:'Язык', theme:'Тема', reset:'Сброс' },
+        de: { essence:'Essenz', gems:'Gems', upgBall:'+1 Kugel', upgPower:'Kraft', upgTower:'Turm', tabPlay:'Spiel', tabChest:'Truhen', tabSkins:'Skins', tabGemShop:'Shop', tabAch:'Erfolge', claimed:'Erhalten', bossTitle:'Server-Boss', clanTitle:'Clan', settingsTitle:'Einstellungen', lang:'Sprache', theme:'Theme', reset:'Reset' },
+        it: { essence:'Essenza', gems:'Gemme', upgBall:'+1 Sfera', upgPower:'Forza', upgTower:'Torre', tabPlay:'Gioca', tabChest:'Casse', tabSkins:'Skin', tabGemShop:'Negozio', tabAch:'Traguardi', claimed:'Preso', bossTitle:'Boss server', clanTitle:'Clan', settingsTitle:'Impostazioni', lang:'Lingua', theme:'Tema', reset:'Reset' },
+        fr: { essence:'Essence', gems:'Gemmes', upgBall:'+1 Sphère', upgPower:'Force', upgTower:'Tour', tabPlay:'Jouer', tabChest:'Coffres', tabSkins:'Skins', tabGemShop:'Boutique', tabAch:'Succès', claimed:'Reçu', bossTitle:'Boss serveur', clanTitle:'Clan', settingsTitle:'Paramètres', lang:'Langue', theme:'Thème', reset:'Reset' }
+      };
+      const LANG_NAMES = { uk:'Українська', en:'English', ru:'Русский', de:'Deutsch', it:'Italiano', fr:'Français' };
+      const THEMES = [
+        { name:'Aurora', bg1:'#09101d', bg2:'#132238', p:['#38bdf8','#818cf8','#c084fc','#34d399'] },
+        { name:'Amber', bg1:'#1a100c', bg2:'#331d16', p:['#fbbf24','#fb923c','#f472b6','#fde68a'] },
+        { name:'AMOLED', bg1:'#020409', bg2:'#070d18', p:['#22d3ee','#38bdf8','#a78bfa','#34d399'] }
+      ];
+      const TRACKS = [
+        { title:'01. Aurora Drift', notes:[130.81,196,246.94,293.66], wave:'sine' },
+        { title:'02. Glass Rain', notes:[146.83,220,261.63,329.63], wave:'triangle' },
+        { title:'03. Deep Harbor', notes:[110,164.81,220,246.94], wave:'sine' },
+        { title:'04. Cedar Mist', notes:[164.81,246.94,293.66,392], wave:'sine' },
+        { title:'05. Velvet Orbit', notes:[123.47,185,246.94,329.63], wave:'triangle' },
+        { title:'06. Quiet Tide', notes:[138.59,207.65,277.18,311.13], wave:'sine' },
+        { title:'07. Silver Cloud', notes:[174.61,261.63,329.63,392], wave:'sine' },
+        { title:'08. Night Lantern', notes:[116.54,174.61,233.08,293.66], wave:'triangle' },
+        { title:'09. Horizon Pad', notes:[146.83,220,293.66,369.99], wave:'sine' },
+        { title:'10. Frost Echo', notes:[196,293.66,349.23,440], wave:'sine' },
+        { title:'11. Amber Breath', notes:[130.81,196,261.63,329.63], wave:'triangle' },
+        { title:'12. Endless Zenith', notes:[164.81,220,277.18,329.63], wave:'sine' }
+      ];
+      const ACHIEVEMENTS = [
+        { id:'b100', title:'100 відскоків', key:'bounces', target:100, reward:15 },
+        { id:'b1000', title:'1 000 відскоків', key:'bounces', target:1000, reward:40 },
+        { id:'balls5', title:'5 куль у вежі', key:'balls', target:5, reward:20 },
+        { id:'chests3', title:'3 сундуки відкрито', key:'chestsOpened', target:3, reward:25 },
+        { id:'boss1', title:'5 000 шкоди босу', key:'bossDamage', target:5000, reward:50 }
+      ];
+
+      const todayKey = new Date().toISOString().slice(0,10);
+      const defaultState = {
+        lang: (navigator.language||'uk').slice(0,2) in I18N ? (navigator.language||'uk').slice(0,2) : 'uk',
+        theme: 0, amoled: false, serverId: 'EU-1',
+        essence: 0, gems: 45, bounces: 0, chestsOpened: 0,
+        balls: 3, power: 1, tower: 1,
+        ballSkin: 'classic', ownedBalls: ['classic'], ballColor: '#38bdf8',
+        trailSkin: 'star', ownedTrails: ['star'], trailColor: '#fbbf24', trailLen: 18,
+        inventory: [], lastChestDrops: [],
+        gemUpgrades: { crit: 0, idle: 0, boss: 0 },
+        passives: { magnet: 0, echo: 0, fortune: 0 },
+        claimedAch: [], vip: false, adBoostUntil: 0, overUntil: 0, echoUntil: 0,
+        cdWave: 0, cdOver: 0, cdShield: 0,
+        trackId: 0, musicOn: true, musicVol: 0.35, sfxVol: 0.55,
+        clanName: 'Echo Vanguard', clanContrib: 0,
+        bossDate: todayKey, bossEngaged: false, bossTries: 3, bossNextTryAt: 0, bossDamage: 0, bossClaimed: false,
+        lastSeen: Date.now()
+      };
+
+      let state = JSON.parse(JSON.stringify(defaultState));
+      try {
+        const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem('echo_drop_v2') || localStorage.getItem('echo_drop_v1');
+        if (raw) {
+          const p = JSON.parse(raw);
+          state = {
+            ...state, ...p,
+            balls: Math.max(2, p.balls || 3),
+            inventory: Array.isArray(p.inventory) ? p.inventory : [],
+            lastChestDrops: Array.isArray(p.lastChestDrops) ? p.lastChestDrops : [],
+            gemUpgrades: { ...defaultState.gemUpgrades, ...(p.gemUpgrades||{}) },
+            passives: { ...defaultState.passives, ...(p.passives||{}) },
+            ownedBalls: Array.isArray(p.ownedBalls) && p.ownedBalls.length ? p.ownedBalls : ['classic'],
+            ownedTrails: Array.isArray(p.ownedTrails) && p.ownedTrails.length ? p.ownedTrails : ['star']
+          };
+        }
+      } catch {}
+      if (state.bossDate !== todayKey) { state.bossDate = todayKey; state.bossEngaged = false; state.bossTries = 3; state.bossNextTryAt = 0; state.bossDamage = 0; state.bossClaimed = false; }
+
+      const t = k => (I18N[state.lang]||I18N.uk)[k] || k;
+      const currentServer = () => SERVERS.find(s => s.id === state.serverId) || SERVERS[0];
+      const bossMaxHp = () => Math.round((4000 + state.tower * 1800) * currentServer().hpMult);
+      const fmt = n => n>=1e6 ? (n/1e6).toFixed(2)+'M' : n>=1e3 ? (n/1e3).toFixed(1)+'K' : Math.floor(n).toString();
+
+      const app = document.getElementById('app');
+      const canvas = document.getElementById('c');
+      const ctx = canvas.getContext('2d');
+      const drawer = document.getElementById('drawer');
+      const sheet = document.getElementById('sheet');
+      const toastEl = document.getElementById('toast');
+
+      function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1900); }
+      function save() { state.lastSeen = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} }
+
+      // Автоматичне відтворення всіх 12 треків по колу
+      let actx = null, musicTimer = null, trackTimer = null, padStep = 0, lastSfx = 0;
+      const pent = [261.63,293.66,329.63,392,440,523.25,587.33];
+      function ensureAudio() {
+        if (!actx) { const AC = window.AudioContext||window.webkitAudioContext; if (AC) actx = new AC(); }
+        if (actx && actx.state === 'suspended') actx.resume();
+        if (!musicTimer) {
+          musicTimer = setInterval(() => { if (state.musicOn) playPad(); }, 3400);
+          trackTimer = setInterval(() => {
+            if (!state.musicOn) return;
+            state.trackId = (state.trackId + 1) % TRACKS.length;
+            padStep = 0;
+          }, 26000);
+          if (state.musicOn) playPad();
+        }
+      }
+      function playPad() {
+        if (!actx || actx.state !== 'running' || !state.musicOn || state.musicVol <= 0.01) return;
+        const tr = TRACKS[state.trackId % TRACKS.length], now = actx.currentTime;
+        const osc = actx.createOscillator(), flt = actx.createBiquadFilter(), g = actx.createGain();
+        osc.type = tr.wave; osc.frequency.setValueAtTime(tr.notes[padStep++ % tr.notes.length], now);
+        flt.type = 'lowpass'; flt.frequency.setValueAtTime(520, now);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(Math.min(0.08, state.musicVol * 0.09), now + 1.5); g.gain.exponentialRampToValueAtTime(0.0001, now + 5.6);
+        osc.connect(flt); flt.connect(g); g.connect(actx.destination); osc.start(now); osc.stop(now + 5.8);
+      }
+      function playBounce(idx) {
+        if (!actx || actx.state !== 'running' || state.sfxVol <= 0.01) return;
+        const now = actx.currentTime; if (now - lastSfx < 0.055) return; lastSfx = now;
+        const osc = actx.createOscillator(), g = actx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(pent[idx % pent.length], now);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(Math.min(0.09, state.sfxVol * 0.08), now + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        osc.connect(g); g.connect(actx.destination); osc.start(now); osc.stop(now + 0.36);
+      }
+
+      let W = 390, H = 780, DPR = 1, platforms = [], balls = [], particles = [], shockwaves = [], texts = [], stars = [], recentEarn = [], combo = 1, lastHitAt = 0, activeDrawer = 'play', chestPop = false;
+      const getMult = () => (1 + (state.tower - 1) * 0.35 + state.gemUpgrades.idle * 0.25 + state.passives.echo * 0.15) * (state.vip ? 2 : 1) * (Date.now() < state.adBoostUntil ? 2 : 1) * (Date.now() < state.overUntil ? 2 : 1) * Math.min(2.5, 1 + (combo - 1) * 0.05);
+      const costBall = () => Math.floor(15 * Math.pow(1.52, state.balls - 1));
+      const costPower = () => Math.floor(20 * Math.pow(1.62, state.power - 1));
+      const costTower = () => Math.floor(60 * Math.pow(2.1, state.tower - 1));
+
+      function buildWorld() {
+        const r = app.getBoundingClientRect();
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(320, Math.floor(r.width || window.innerWidth || 390));
+        H = Math.max(540, Math.floor(r.height || window.innerHeight || 780));
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        const pal = THEMES[state.theme % THEMES.length].p;
+        platforms = [];
+        const rows = 3 + Math.min(2, Math.floor(state.tower / 3));
+        const top = H * 0.28, bottom = H - 208, gap = (bottom - top) / Math.max(1, rows - 1);
+        for (let i = 0; i < rows; i++) {
+          const y = top + i * gap, c = pal[i % pal.length], w = Math.min(132, W * 0.33);
+          if (i % 2 === 0) {
+            platforms.push({ x: W * 0.28, y, w, dip: 0, color: c, note: i });
+            platforms.push({ x: W * 0.72, y, w, dip: 0, color: c, note: i + 1 });
+          } else {
+            platforms.push({ x: W * 0.5, y, w: w * 1.25, dip: 0, color: c, note: i + 2 });
+          }
+        }
+        stars = Array.from({ length: 64 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.9 + 0.6, a: Math.random() * 0.75 + 0.2 }));
+      }
+
+      function syncBalls() {
+        while (balls.length < state.balls) {
+          const i = balls.length, gold = i % 5 === 4;
+          balls.push({
+            x: W * (0.3 + Math.random() * 0.4),
+            y: H * 0.22 + Math.random() * 60,
+            vx: (Math.random() - 0.5) * 4.4,
+            vy: -4.4,
+            r: gold ? 16 : 13,
+            gold, trail: []
+          });
+        }
+        balls.length = state.balls;
+      }
+
+      function syncBossTries() {
+        const now = Date.now();
+        while (state.bossTries < 3 && state.bossNextTryAt > 0 && now >= state.bossNextTryAt) {
+          state.bossTries++;
+          state.bossNextTryAt = state.bossTries < 3 ? state.bossNextTryAt + BOSS_COOLDOWN_MS : 0;
+        }
+      }
+      function formatCd(ms) {
+        const s = Math.max(0, Math.ceil(ms / 1000));
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function addInventoryItem(id, kind, refId, label, equippable) {
+        const existing = state.inventory.find(x => x.id === id);
+        if (existing) { existing.count += 1; existing.label = label; }
+        else state.inventory.push({ id, kind, refId, label, count: 1, equippable });
+      }
+
+      function earn(base, x, y, color, dealBoss = false) {
+        const now = performance.now();
+        const shieldActive = Date.now() < state.echoUntil;
+        combo = (now - lastHitAt < 2200 || shieldActive) ? Math.min(30, combo + 1) : 1;
+        lastHitAt = now;
+        const critChance = 0.08 + state.gemUpgrades.crit * 0.05 + state.passives.fortune * 0.03;
+        const isCrit = Math.random() < critChance;
+        const amt = base * getMult() * (isCrit ? 3.5 : 1);
+        state.essence += amt;
+        state.bounces++;
+        state.clanContrib += amt * 0.1;
+        if (dealBoss && state.bossEngaged && state.bossDamage < bossMaxHp()) {
+          state.bossDamage = Math.min(bossMaxHp(), state.bossDamage + amt * (0.35 + state.gemUpgrades.boss * 0.2));
+        }
+        recentEarn.push({ t: now, v: amt });
+        texts.push({ x, y, text: (isCrit ? 'CRIT +' : '+') + fmt(amt), color: isCrit ? '#fbbf24' : color, life: 1 });
+        for (let i = 0; i < 6; i++) {
+          const a = Math.random() * Math.PI * 2;
+          particles.push({ x, y, vx: Math.cos(a) * 3.1, vy: Math.sin(a) * 3.1 - 1, life: 1, color });
+        }
+      }
+
+      function strikeBossAttempt() {
+        syncBossTries();
+        const hp = bossMaxHp();
+        if (state.bossDamage >= hp) return toast('Боса вже переможено!');
+        if (state.bossTries <= 0) return toast(`КД ${formatCd(state.bossNextTryAt - Date.now())}`);
+        state.bossEngaged = true;
+        state.bossTries--;
+        if (!state.bossNextTryAt) state.bossNextTryAt = Date.now() + BOSS_COOLDOWN_MS;
+        const strike = Math.max(350, state.power * 280 * (1 + state.gemUpgrades.boss * 0.35));
+        state.bossDamage = Math.min(hp, state.bossDamage + strike);
+        state.clanContrib += strike;
+        shockwaves.push({ x: W * 0.5, y: H * 0.42, r: 16, maxR: 150, life: 1, color: '#a78bfa' });
+        balls.forEach(b => { b.vy -= 9.5; b.vx += (Math.random() - 0.5) * 6.5; });
+        ensureAudio(); playBounce(6);
+        toast(`Атака боса: -${fmt(strike)} HP`);
+        if (state.bossDamage >= hp && !state.bossClaimed) {
+          state.bossClaimed = true;
+          const reward = 45 + state.tower * 15;
+          state.gems += reward;
+          addInventoryItem('boss_trophy', 'perk', 'trophy', 'Трофей Боса', false);
+          toast(`Боса повалено! +${reward} 💎`);
+        }
+        save(); updateHud();
+        if (activeDrawer === 'boss') openDrawer('boss');
+      }
+
+      function openChest(tier) {
+        const costs = { common: 25, rare: 60, mythic: 140 };
+        const cost = costs[tier] ?? 25;
+        if (state.gems < cost) return toast('Недостатньо кристалів');
+        state.gems -= cost; state.chestsOpened++;
+        const rolls = tier === 'mythic' ? 3 : tier === 'rare' ? 2 : 1;
+        const drops = [];
+        for (let i = 0; i < rolls; i++) {
+          const r = Math.random();
+          if (r < 0.28) {
+            const g = tier === 'mythic' ? 35 : tier === 'rare' ? 15 : 8;
+            state.gems += g;
+            drops.push({ kind: 'gem', label: `+${g} Кристалів`, rarity: 'rare' });
+          } else if (r < 0.55) {
+            const pool = BALL_SKINS.filter(x => x.id !== 'classic');
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (!state.ownedBalls.includes(pick.id)) state.ownedBalls.push(pick.id);
+            addInventoryItem('ball_' + pick.id, 'ball', pick.id, `Куля: ${pick.name}`, true);
+            drops.push({ kind: 'ball', refId: pick.id, label: `Скін кулі: ${pick.name}`, rarity: 'epic' });
+          } else if (r < 0.82) {
+            const pool = TRAIL_SKINS.filter(x => x.id !== 'star');
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            if (!state.ownedTrails.includes(pick.id)) state.ownedTrails.push(pick.id);
+            addInventoryItem('trail_' + pick.id, 'trail', pick.id, `Хвіст: ${pick.name}`, true);
+            drops.push({ kind: 'trail', refId: pick.id, label: `Хвіст: ${pick.name}`, rarity: 'epic' });
+          } else {
+            const k = ['magnet', 'echo', 'fortune'][Math.floor(Math.random() * 3)];
+            state.passives[k]++;
+            addInventoryItem('perk_' + k, 'perk', k, `Перк ${k} (Lv.${state.passives[k]})`, false);
+            drops.push({ kind: 'perk', label: `Перк ${k} +1`, rarity: 'mythic' });
+          }
+        }
+        state.lastChestDrops = drops;
+        chestPop = true;
+        save(); updateHud(); openDrawer('chest');
+        setTimeout(() => { chestPop = false; }, 450);
+      }
+
+      function buyCosmetic(kind, item, viaGems) {
+        if (!item) return;
+        const owned = kind === 'ball' ? state.ownedBalls : state.ownedTrails;
+        const prop = kind === 'ball' ? 'ballSkin' : 'trailSkin';
+        if (owned.includes(item.id)) { state[prop] = item.id; save(); toast(`Обрано: ${item.name}`); openDrawer('skins'); return; }
+        if (viaGems) { if (state.gems < item.gems) return toast('Недостатньо кристалів'); state.gems -= item.gems; }
+        else toast(`Демо-покупка ${item.priceUah} ₴`);
+        owned.push(item.id); state[prop] = item.id;
+        addInventoryItem(`${kind}_${item.id}`, kind, item.id, `${kind === 'ball' ? 'Куля' : 'Хвіст'}: ${item.name}`, true);
+        save(); updateHud(); openDrawer('skins');
+      }
+
+      function updateHud() {
+        syncBossTries();
+        document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+        app.classList.toggle('amoled-hide', state.amoled);
+        document.getElementById('essenceVal').textContent = fmt(state.essence);
+        document.getElementById('gemsVal').textContent = fmt(state.gems);
+        document.getElementById('comboVal').textContent = `x${combo} · ${state.serverId}`;
+        const now = performance.now();
+        recentEarn = recentEarn.filter(e => now - e.t < 3000);
+        document.getElementById('epsVal').textContent = `+${fmt(recentEarn.reduce((s, e) => s + e.v, 0) / 3)}/s`;
+
+        const cb = costBall(), cp = costPower(), ct = costTower();
+        document.getElementById('lvlBall').textContent = `${state.balls}/28`; document.getElementById('costBall').textContent = state.balls >= 28 ? 'MAX' : fmt(cb);
+        document.getElementById('upgBall').className = 'upg ' + (state.balls < 28 && state.essence >= cb ? 'can' : 'lock');
+        document.getElementById('lvlPower').textContent = `${state.power}`; document.getElementById('costPower').textContent = fmt(cp);
+        document.getElementById('upgPower').className = 'upg ' + (state.essence >= cp ? 'can' : 'lock');
+        document.getElementById('lvlTower').textContent = `${state.tower}/10`; document.getElementById('costTower').textContent = state.tower >= 10 ? 'MAX' : fmt(ct);
+        document.getElementById('upgTower').className = 'upg ' + (state.tower < 10 && state.essence >= ct ? 'can' : 'lock');
+
+        const claimable = ACHIEVEMENTS.some(a => !state.claimedAch.includes(a.id) && (state[a.key] || 0) >= a.target);
+        document.getElementById('achBadge').style.display = claimable ? 'block' : 'none';
+        const cdW = document.getElementById('cdWave'), cdO = document.getElementById('cdOver'), cdS = document.getElementById('cdShield');
+        cdW.style.display = state.cdWave > 0 ? 'grid' : 'none'; cdW.textContent = Math.ceil(state.cdWave) + 's';
+        cdO.style.display = state.cdOver > 0 ? 'grid' : 'none'; cdO.textContent = Math.ceil(state.cdOver) + 's';
+        cdS.style.display = state.cdShield > 0 ? 'grid' : 'none'; cdS.textContent = Math.ceil(state.cdShield) + 's';
+      }
+
+      function openDrawer(kind) {
+        activeDrawer = kind;
+        document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === kind));
+        if (kind === 'play') { drawer.classList.remove('open'); return; }
+        let h = `<div class="sheet-head"><h2>`;
+        if (kind === 'skillsInfo') {
+          h += `Навички (Бойові та Сапорт)</h2><button class="btn" id="x">✕</button></div>`;
+          SKILLS_GUIDE.forEach(sk => {
+            h += `<div class="card"><div class="row"><strong>${sk.name}</strong><small style="color:var(--gem)">${sk.role} · КД ${sk.cd}</small></div><p style="margin:6px 0 0;font-size:12px;color:var(--muted)">${sk.desc}</p></div>`;
+          });
+        } else if (kind === 'boss') {
+          const hp = bossMaxHp(), left = Math.max(0, hp - state.bossDamage);
+          const cdTxt = state.bossTries < 3 && state.bossNextTryAt > Date.now() ? formatCd(state.bossNextTryAt - Date.now()) : 'Готово';
+          h += `${t('bossTitle')} (${state.serverId})</h2><button class="btn" id="x">✕</button></div>
+            <div class="card"><strong>Сервер (більше гравців = більше HP)</strong><div class="grid-3" style="margin-top:8px">${SERVERS.map(s => `<button class="btn ${state.serverId===s.id?'primary':''}" data-srv="${s.id}">${s.id}<br><small>${s.activePlayers} ppl</small></button>`).join('')}</div></div>
+            <div class="card">
+              ${state.bossEngaged
+                ? `<div class="row"><strong>HP</strong><span>${fmt(left)} / ${fmt(hp)}</span></div><div class="bar" style="margin-top:8px"><i style="width:${left/hp*100}%"></i></div>`
+                : `<div style="color:var(--muted);font-size:12px;margin-bottom:8px">HP приховано до першої атаки. Натисни «Атакувати боса», щоб почати рейд.</div>`}
+              <div class="row" style="margin-top:10px"><span>Спроби: <b>${state.bossTries}/3</b> · КД: <b>${cdTxt}</b></span><button class="btn gold" id="strikeBossBtn" ${state.bossTries<=0||left<=0?'disabled':''}>Атакувати боса</button></div>
+            </div>`;
+        } else if (kind === 'clan') {
+          const code = btoa(unescape(encodeURIComponent(JSON.stringify({ clan: state.clanName, srv: state.serverId, c: Math.floor(state.clanContrib) }))));
+          h += `${t('clanTitle')}</h2><button class="btn" id="x">✕</button></div>
+            <div class="card"><label style="font-size:12px;color:var(--muted)">Назва клану</label><input type="text" id="clanInput" value="${state.clanName}" style="margin-top:6px"><div class="row" style="margin-top:8px"><span>Внесок: <b>${fmt(state.clanContrib)}</b></span><button class="btn ok" id="saveClanBtn">Зберегти</button></div></div>
+            <div class="card"><textarea id="codeBox">${code}</textarea><div class="row" style="margin-top:6px"><button class="btn primary" id="expBtn">Копіювати код</button></div></div>`;
+        } else if (kind === 'chest') {
+          const dropsHtml = (state.lastChestDrops && state.lastChestDrops.length)
+            ? `<div class="card"><strong>Що випало зі скрині</strong>${state.lastChestDrops.map(d => `<div class="drop-chip rarity-${d.rarity||'rare'}"><span>${d.label}</span><small>${(d.rarity||'rare').toUpperCase()}</small></div>`).join('')}</div>`
+            : '';
+          h += `${t('tabChest')}</h2><button class="btn" id="x">✕</button></div>
+            <div class="chest-stage"><div class="chest-emoji ${chestPop?'pop':''}">🧰</div><div style="font-size:12px;color:var(--muted);margin-top:4px">Відкрито скринь: <b>${state.chestsOpened}</b></div></div>
+            ${dropsHtml}
+            <div class="card row"><div><strong>Common Chest</strong><br><small style="color:var(--muted)">1 дроп</small></div><button class="btn gem" data-chest="common">25 💎</button></div>
+            <div class="card row"><div><strong>Rare Chest</strong><br><small style="color:var(--muted)">2 дропи</small></div><button class="btn gem" data-chest="rare">60 💎</button></div>
+            <div class="card row"><div><strong>Mythic Chest</strong><br><small style="color:var(--muted)">3 дропи</small></div><button class="btn gold" data-chest="mythic">140 💎</button></div>`;
+        } else if (kind === 'inv') {
+          h += `Інвентар</h2><button class="btn" id="x">✕</button></div>
+            <div class="card"><small style="color:var(--muted)">Активна куля: <b>${state.ballSkin}</b> · Активний хвіст: <b>${state.trailSkin}</b></small></div>`;
+          if (!state.inventory.length) {
+            h += `<div class="card">Інвентар порожній. Відкрий сундук у вкладці «Сундук», щоб отримати скіни, хвости чи перки.</div>`;
+          } else {
+            state.inventory.forEach(item => {
+              const eq = (item.kind === 'ball' && state.ballSkin === item.refId) || (item.kind === 'trail' && state.trailSkin === item.refId);
+              h += `<div class="card row"><div><strong>${item.label}</strong><br><small style="color:var(--muted)">x${item.count}</small></div>${
+                item.equippable
+                  ? `<button class="btn ${eq?'ok':'primary'}" data-inv-eq="${item.id}">${eq?'Поставлено':'Поставити'}</button>`
+                  : `<small style="color:var(--gold)">Пасивно</small>`
+              }</div>`;
+            });
+          }
+        } else if (kind === 'skins') {
+          h += `${t('tabSkins')} & Хвости</h2><button class="btn" id="x">✕</button></div>
+            <div class="card"><strong>Колір кулі</strong><div class="swatches">${COLORS.map(c=>`<button class="swatch ${state.ballColor===c?'active':''}" style="background:${c}" data-bc="${c}"></button>`).join('')}</div></div>
+            <div class="card"><strong>Колір хвоста</strong><div class="swatches">${COLORS.map(c=>`<button class="swatch ${state.trailColor===c?'active':''}" style="background:${c}" data-tc="${c}"></button>`).join('')}</div><label style="display:block;margin-top:8px;font-size:12px">Довжина хвоста: <b id="lenRead">${state.trailLen}</b></label><input type="range" min="6" max="42" step="2" value="${state.trailLen}" id="lenSlider"></div>
+            <div class="card"><strong>Скіни куль (~60 ₴ / 30 💎)</strong><div class="grid-2" style="margin-top:8px">${BALL_SKINS.map(s=>{const own=state.ownedBalls.includes(s.id),act=state.ballSkin===s.id;return `<div class="card" style="margin:0"><b>${s.name}</b><div class="row" style="margin-top:6px">${own?`<button class="btn ${act?'primary':''}" data-bown="${s.id}">${act?'Активний':'Обрати'}</button>`:`<button class="btn gem" data-bgem="${s.id}">${s.gems}💎</button><button class="btn gold" data-buah="${s.id}">${s.priceUah}₴</button>`}</div></div>`;}).join('')}</div></div>
+            <div class="card"><strong>Хвости (~60 ₴ / 30 💎)</strong><div class="grid-2" style="margin-top:8px">${TRAIL_SKINS.map(s=>{const own=state.ownedTrails.includes(s.id),act=state.trailSkin===s.id;return `<div class="card" style="margin:0"><b>${s.name}</b><div class="row" style="margin-top:6px">${own?`<button class="btn ${act?'primary':''}" data-town="${s.id}">${act?'Активний':'Обрати'}</button>`:`<button class="btn gem" data-tgem="${s.id}">${s.gems}💎</button><button class="btn gold" data-tuah="${s.id}">${s.priceUah}₴</button>`}</div></div>`;}).join('')}</div></div>`;
+        } else if (kind === 'gemShop') {
+          const g = state.gemUpgrades;
+          h += `${t('tabGemShop')}</h2><button class="btn" id="x">✕</button></div>
+            <div class="card row"><div><strong>Crit Mastery</strong> (Lv.${g.crit})</div><button class="btn gem" data-g="crit">${20*(g.crit+1)} 💎</button></div>
+            <div class="card row"><div><strong>Idle Conduit</strong> (Lv.${g.idle})</div><button class="btn gem" data-g="idle">${25*(g.idle+1)} 💎</button></div>
+            <div class="card row"><div><strong>Boss Breaker</strong> (Lv.${g.boss})</div><button class="btn gem" data-g="boss">${30*(g.boss+1)} 💎</button></div>
+            <div class="card"><strong>Пакети гемів (${GEM_RATE_UAH} ₴ / 1 💎 · демо)</strong><div style="margin-top:8px">${GEM_PACKS.map(p=>`<div class="row" style="margin-bottom:6px"><span>${p.gems} 💎</span><button class="btn gold" data-pack="${p.gems}">${p.uah} ₴</button></div>`).join('')}</div></div>`;
+        } else if (kind === 'ach') {
+          h += `${t('tabAch')}</h2><button class="btn" id="x">✕</button></div>`;
+          ACHIEVEMENTS.forEach(a => {
+            const cur = state[a.key]||0, done = cur>=a.target, claimed = state.claimedAch.includes(a.id);
+            h += `<div class="card row"><div><strong>${a.title}</strong><br><small style="color:var(--muted)">${Math.min(cur,a.target)}/${a.target}</small></div><button class="btn gem" data-ach="${a.id}" ${(!done||claimed)?'disabled':''}>${claimed?t('claimed'):'+'+a.reward+' 💎'}</button></div>`;
+          });
+        } else {
+          const curTrack = TRACKS[state.trackId % TRACKS.length];
+          h += `${t('settingsTitle')}</h2><button class="btn" id="x">✕</button></div>
+            <div class="card row"><div><strong>Авто-плейлист (усі 12 пісень)</strong><br><small style="color:var(--muted)">Зараз: ${curTrack.title}</small></div><button class="btn ${state.musicOn?'ok':''}" id="toggleMusicBtn">${state.musicOn?'Увімкнено':'Вимкнено'}</button></div>
+            <div class="card"><label style="font-size:12px">Гучність музики</label><input type="range" min="0" max="1" step="0.05" value="${state.musicVol}" id="mv" style="margin-top:6px"></div>
+            <div class="card"><strong>${t('lang')}</strong><div class="grid-3" style="margin-top:6px">${Object.keys(LANG_NAMES).map(k=>`<button class="btn ${state.lang===k?'primary':''}" data-lang="${k}">${LANG_NAMES[k]}</button>`).join('')}</div></div>
+            <div class="card"><strong>${t('theme')}</strong><div class="grid-3" style="margin-top:6px">${THEMES.map((th,i)=>`<button class="btn ${state.theme===i?'primary':''}" data-th="${i}">${th.name}</button>`).join('')}</div></div>
+            <div class="card row"><button class="btn primary" id="adBtn">Demo Ad 2x</button><button class="btn gold" id="vipBtn">${state.vip?'VIP ✓':'Demo VIP'}</button><button class="btn" id="resetBtn">${t('reset')}</button></div>`;
+        }
+        sheet.innerHTML = h; drawer.classList.add('open');
+
+        sheet.querySelector('#x')?.addEventListener('click', () => openDrawer('play'));
+        sheet.querySelectorAll('[data-srv]').forEach(b => b.addEventListener('click', () => { state.serverId = b.dataset.srv; state.bossEngaged = false; state.bossDamage = 0; state.bossClaimed = false; save(); updateHud(); openDrawer('boss'); }));
+        sheet.querySelector('#strikeBossBtn')?.addEventListener('click', strikeBossAttempt);
+        sheet.querySelector('#saveClanBtn')?.addEventListener('click', () => { const v = sheet.querySelector('#clanInput').value.trim(); if (v) { state.clanName = v.slice(0, 24); save(); toast('Клан збережено'); } });
+        sheet.querySelector('#expBtn')?.addEventListener('click', () => { navigator.clipboard?.writeText(sheet.querySelector('#codeBox').value); toast('Скопійовано'); });
+        sheet.querySelectorAll('[data-chest]').forEach(b => b.addEventListener('click', () => openChest(b.dataset.chest)));
+        sheet.querySelectorAll('[data-inv-eq]').forEach(b => b.addEventListener('click', () => {
+          const item = state.inventory.find(x => x.id === b.dataset.invEq);
+          if (!item || !item.equippable) return;
+          if (item.kind === 'ball') state.ballSkin = item.refId;
+          if (item.kind === 'trail') state.trailSkin = item.refId;
+          save(); updateHud(); openDrawer('inv'); toast(`Поставлено: ${item.label}`);
+        }));
+        sheet.querySelectorAll('[data-bc]').forEach(el => el.addEventListener('click', () => { state.ballColor = el.dataset.bc; save(); openDrawer('skins'); }));
+        sheet.querySelectorAll('[data-tc]').forEach(el => el.addEventListener('click', () => { state.trailColor = el.dataset.tc; save(); openDrawer('skins'); }));
+        sheet.querySelector('#lenSlider')?.addEventListener('input', e => { state.trailLen = Number(e.target.value); sheet.querySelector('#lenRead').textContent = state.trailLen; save(); });
+        sheet.querySelectorAll('[data-bown]').forEach(el => el.addEventListener('click', () => { state.ballSkin = el.dataset.bown; save(); openDrawer('skins'); }));
+        sheet.querySelectorAll('[data-town]').forEach(el => el.addEventListener('click', () => { state.trailSkin = el.dataset.town; save(); openDrawer('skins'); }));
+        sheet.querySelectorAll('[data-bgem]').forEach(el => el.addEventListener('click', () => buyCosmetic('ball', BALL_SKINS.find(x => x.id === el.dataset.bgem), true)));
+        sheet.querySelectorAll('[data-buah]').forEach(el => el.addEventListener('click', () => buyCosmetic('ball', BALL_SKINS.find(x => x.id === el.dataset.buah), false)));
+        sheet.querySelectorAll('[data-tgem]').forEach(el => el.addEventListener('click', () => buyCosmetic('trail', TRAIL_SKINS.find(x => x.id === el.dataset.tgem), true)));
+        sheet.querySelectorAll('[data-tuah]').forEach(el => el.addEventListener('click', () => buyCosmetic('trail', TRAIL_SKINS.find(x => x.id === el.dataset.tuah), false)));
+        sheet.querySelectorAll('[data-pack]').forEach(el => el.addEventListener('click', () => { const g = Number(el.dataset.pack); state.gems += g; save(); updateHud(); toast(`+${g} 💎 (демо)`); }));
+        sheet.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
+          const k = b.dataset.g, cost = (k === 'crit' ? 20 : k === 'idle' ? 25 : 30) * (state.gemUpgrades[k] + 1);
+          if (state.gems >= cost) { state.gems -= cost; state.gemUpgrades[k]++; save(); updateHud(); openDrawer('gemShop'); } else toast('Недостатньо кристалів');
+        }));
+        sheet.querySelectorAll('[data-ach]').forEach(b => b.addEventListener('click', () => {
+          const a = ACHIEVEMENTS.find(x => x.id === b.dataset.ach);
+          if (a && !state.claimedAch.includes(a.id)) { state.claimedAch.push(a.id); state.gems += a.reward; save(); updateHud(); openDrawer('ach'); toast(`+${a.reward} 💎`); }
+        }));
+        sheet.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { state.lang = b.dataset.lang; save(); updateHud(); openDrawer('settings'); }));
+        sheet.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => { state.theme = Number(b.dataset.th); save(); buildWorld(); openDrawer('settings'); }));
+        sheet.querySelector('#toggleMusicBtn')?.addEventListener('click', () => { ensureAudio(); state.musicOn = !state.musicOn; save(); openDrawer('settings'); toast(state.musicOn ? 'Авто-музика увімкнена' : 'Музику вимкнено'); });
+        sheet.querySelector('#mv')?.addEventListener('input', e => { state.musicVol = Number(e.target.value); save(); });
+        sheet.querySelector('#adBtn')?.addEventListener('click', () => { state.adBoostUntil = Date.now() + 60000; save(); updateHud(); toast('2x 60s'); });
+        sheet.querySelector('#vipBtn')?.addEventListener('click', () => { state.vip = !state.vip; save(); updateHud(); openDrawer('settings'); });
+        sheet.querySelector('#resetBtn')?.addEventListener('click', () => {
+          state = JSON.parse(JSON.stringify(defaultState));
+          try { localStorage.removeItem(SAVE_KEY); } catch {}
+          save(); buildWorld(); syncBalls(); updateHud(); openDrawer('play'); toast('Скинуто');
+        });
+      }
+
+      document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { ensureAudio(); openDrawer(b.dataset.tab); }));
+      document.getElementById('bossBtn').addEventListener('click', () => { ensureAudio(); openDrawer('boss'); });
+      document.getElementById('clanBtn').addEventListener('click', () => { ensureAudio(); openDrawer('clan'); });
+      document.getElementById('settingsBtn').addEventListener('click', () => { ensureAudio(); openDrawer('settings'); });
+      document.getElementById('skillsInfoBtn').addEventListener('click', () => { ensureAudio(); openDrawer('skillsInfo'); });
+      document.getElementById('amoledBtn').addEventListener('click', () => { state.amoled = !state.amoled; save(); updateHud(); toast(state.amoled ? 'AMOLED HUD' : 'Normal HUD'); });
+      drawer.addEventListener('click', e => { if (e.target === drawer) openDrawer('play'); });
+
+      document.getElementById('skillWave').addEventListener('click', () => {
+        if (state.cdWave > 0) return; state.cdWave = 18;
+        shockwaves.push({ x: W * 0.5, y: H * 0.52, r: 12, maxR: 220, life: 1, color: '#38bdf8' });
+        balls.forEach(b => { b.vy -= 9.5; b.vx += (Math.random() - 0.5) * 6.5; });
+        earn(state.power * 35, W * 0.5, H * 0.45, '#38bdf8', true);
+        ensureAudio(); playBounce(6); updateHud();
+      });
+      document.getElementById('skillOver').addEventListener('click', () => {
+        if (state.cdOver > 0) return; state.cdOver = 30; state.overUntil = Date.now() + 12000;
+        shockwaves.push({ x: W * 0.5, y: H * 0.5, r: 10, maxR: 160, life: 1, color: '#fbbf24' });
+        ensureAudio(); playBounce(5); updateHud(); toast('⚡ Перевантаження 2x (12с)');
+      });
+      document.getElementById('skillShield').addEventListener('click', () => {
+        if (state.cdShield > 0) return; state.cdShield = 24; state.echoUntil = Date.now() + 10000; state.gems += 5;
+        shockwaves.push({ x: W * 0.5, y: H * 0.5, r: 18, maxR: 190, life: 1, color: '#34d399' });
+        ensureAudio(); playBounce(4); updateHud(); toast('🛡️ Резонанс: +5 💎 і захист комбо');
+      });
+
+      document.getElementById('upgBall').addEventListener('click', () => { const c = costBall(); if (state.balls < 28 && state.essence >= c) { state.essence -= c; state.balls++; syncBalls(); save(); updateHud(); } });
+      document.getElementById('upgPower').addEventListener('click', () => { const c = costPower(); if (state.essence >= c) { state.essence -= c; state.power++; save(); updateHud(); } });
+      document.getElementById('upgTower').addEventListener('click', () => { const c = costTower(); if (state.tower < 10 && state.essence >= c) { state.essence -= c; state.tower++; buildWorld(); save(); updateHud(); } });
+
+      canvas.addEventListener('pointerdown', e => {
+        ensureAudio();
+        const r = canvas.getBoundingClientRect(), tx = e.clientX - r.left, ty = e.clientY - r.top;
+        shockwaves.push({ x: tx, y: ty, r: 6, maxR: 85, life: 1, color: '#38bdf8' });
+        balls.forEach(b => { if (Math.hypot(b.x - tx, b.y - ty) < 220) { b.vy -= 6.2; b.vx += (tx - b.x) * 0.02; } });
+        earn(state.power * 2, tx, ty, '#38bdf8', true);
+        playBounce(Math.floor(Math.random() * pent.length));
+      });
+
+      function drawTrail(b) {
+        const pts = b.trail;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], ratio = (i + 1) / pts.length;
+          const color = state.trailSkin === 'prism' ? COLORS[i % COLORS.length] : state.trailColor;
+          ctx.save(); ctx.globalAlpha = ratio * 0.7; ctx.fillStyle = color;
+          if (state.trailSkin === 'star' && i % 3 === 0) {
+            ctx.translate(p.x, p.y); ctx.beginPath();
+            for (let k = 0; k < 5; k++) {
+              const a = (k * Math.PI * 2) / 5, rad = b.r * ratio * 0.7;
+              ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+              ctx.lineTo(Math.cos(a + 0.3) * rad * 0.35, Math.sin(a + 0.3) * rad * 0.35);
+            }
+            ctx.closePath(); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2, b.r * ratio * (state.trailSkin === 'comet' ? 0.95 : 0.6)), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      let last = performance.now(), tick = 0;
+      function loop(now) {
+        try {
+          const dt = Math.min((now - last) / 16.666, 2); last = now;
+          state.cdWave = Math.max(0, state.cdWave - dt * 0.0166);
+          state.cdOver = Math.max(0, state.cdOver - dt * 0.0166);
+          state.cdShield = Math.max(0, state.cdShield - dt * 0.0166);
+
+          const th = THEMES[state.theme % THEMES.length];
+          const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.bg1); g.addColorStop(1, th.bg2);
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+          for (const s of stars) {
+            const pulse = 0.75 + 0.25 * Math.sin(now * 0.002 + s.x);
+            ctx.fillStyle = `rgba(226,232,240,${s.a * pulse})`; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+          }
+
+          for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const sw = shockwaves[i];
+            sw.r += (sw.maxR - sw.r) * 0.14 * dt;
+            sw.life -= 0.032 * dt;
+            if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
+            ctx.save(); ctx.globalAlpha = sw.life * 0.75; ctx.strokeStyle = sw.color; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
+
+          const floorY = H - 196;
+          for (const p of platforms) {
+            p.dip *= 0.82; ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.roundRect(p.x - p.w / 2, p.y + p.dip - 6, p.w, 13, 8); ctx.fill();
+          }
+
+          const skin = BALL_SKINS.find(x => x.id === state.ballSkin) || BALL_SKINS[0];
+          const echoMagnet = Date.now() < state.echoUntil ? 1.8 : 0;
+          for (const b of balls) {
+            b.vy += 0.3 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+            if ((state.passives.magnet > 0 || echoMagnet > 0) && platforms.length) {
+              const p = platforms[0];
+              const pull = (state.passives.magnet * 0.0004 + echoMagnet * 0.0006) * dt;
+              b.vx += (p.x - b.x) * pull;
+            }
+            if (b.x - b.r < 6) { b.x = 6 + b.r; b.vx = Math.abs(b.vx); }
+            if (b.x + b.r > W - 6) { b.x = W - 6 - b.r; b.vx = -Math.abs(b.vx); }
+            if (b.y - b.r < 92) { b.y = 92 + b.r; b.vy = Math.abs(b.vy) * 0.75; }
+            if (b.y + b.r > floorY) { b.y = floorY - b.r; b.vy = -(11.2 + Math.random() * 1.5); earn(state.power * (b.gold ? 2 : 1), b.x, b.y - 10, state.ballColor); }
+            if (b.vy > 0) for (const p of platforms) {
+              const top = p.y + p.dip - 6;
+              if (Math.abs(b.x - p.x) < p.w * 0.58 && b.y + b.r >= top && b.y + b.r - b.vy * dt <= top + 15) {
+                b.y = top - b.r; b.vy = -Math.max(9.2, Math.abs(b.vy) * 0.96);
+                b.vx += ((b.x - p.x) / (p.w / 2)) * 2.4; p.dip = 8;
+                earn(state.power * (b.gold ? 2.5 : 1.2), b.x, top - 12, p.color); playBounce(p.note); break;
+              }
+            }
+
+            b.trail.push({ x: b.x, y: b.y });
+            while (b.trail.length > state.trailLen) b.trail.shift();
+            drawTrail(b);
+
+            const col = b.gold ? '#fbbf24' : state.ballColor;
+            const rg = ctx.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.35, 1, b.x, b.y, b.r);
+            rg.addColorStop(0, '#fff'); rg.addColorStop(0.35, col); rg.addColorStop(1, '#0b101d');
+            ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+            if (skin.ring) { ctx.strokeStyle = state.trailColor; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, Math.PI * 2); ctx.stroke(); }
+          }
+
+          for (let i = particles.length - 1; i >= 0; i--) { const pt = particles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= 0.04 * dt; if (pt.life <= 0) { particles.splice(i, 1); continue; } ctx.globalAlpha = pt.life; ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2); ctx.fill(); }
+          ctx.globalAlpha = 1; ctx.font = '800 13px system-ui'; ctx.textAlign = 'center';
+          for (let i = texts.length - 1; i >= 0; i--) { const ft = texts[i]; ft.y -= 1.2 * dt; ft.life -= 0.03 * dt; if (ft.life <= 0) { texts.splice(i, 1); continue; } ctx.globalAlpha = ft.life; ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); }
+          ctx.globalAlpha = 1;
+
+          tick += dt; if (tick > 15) { tick = 0; updateHud(); save(); }
+        } catch (err) {
+          console.error(err);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => { buildWorld(); syncBalls(); });
+      buildWorld(); syncBalls(); updateHud(); requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
