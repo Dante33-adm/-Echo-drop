@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#05080f" />
+  <title>Розлам Скла</title>
+  <style>
+    :root {
+      --bg1: #05080f; --bg2: #0b111d;
+      --panel: rgba(10, 15, 24, 0.88); --panel2: rgba(18, 26, 40, 0.94);
+      --border: rgba(148, 163, 184, 0.2);
+      --text: #e2e8f0; --muted: #64748b;
+      --accent: #38bdf8; --gold: #eab308; --gem: #22d3ee; --ok: #10b981; --chaos: #f43f5e;
+    }
+    @keyframes canGlow {
+      0%, 100% { box-shadow: 0 0 0 rgba(250, 204, 21, 0), inset 0 0 0 rgba(250, 204, 21, 0); }
+      50% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.42), inset 0 0 8px rgba(250, 204, 21, 0.14); }
+    }
+    @keyframes chestShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-10deg) scale(1.08); }
+      40% { transform: rotate(10deg) scale(1.12); }
+      60% { transform: rotate(-7deg) scale(1.09); }
+      80% { transform: rotate(6deg) scale(1.15); }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(180deg, var(--bg1), var(--bg2)); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text); touch-action: none; }
+    #app { position: relative; width: 100vw; height: 100vh; height: 100dvh; max-width: 980px; margin: 0 auto; overflow: hidden; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+
+    .top-bar { position: absolute; top: 0; left: 0; right: 0; padding: max(8px, env(safe-area-inset-top)) 10px 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 15; pointer-events: none; }
+    .profile-pill { pointer-events: auto; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(10px); border-radius: 12px; padding: 5px 10px 5px 5px; cursor: pointer; }
+    .avatar-box { width: 32px; height: 32px; border-radius: 9px; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.35); display: grid; place-items: center; background: #090e17; font-size: 16px; flex-shrink: 0; }
+    .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-meta { display: flex; flex-direction: column; line-height: 1.15; }
+    .profile-name { font-size: 12px; font-weight: 800; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile-tag { font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 5px; background: rgba(34, 211, 238, 0.16); color: #67e8f9; margin-left: 4px; vertical-align: middle; }
+    .profile-sub { font-size: 9px; color: #94a3b8; font-weight: 600; }
+    .profile-sub.chaos { color: #fb7185; }
+
+    .res-row { pointer-events: auto; display: flex; gap: 6px; align-items: center; }
+    .res-pill { background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(10px); border-radius: 12px; padding: 5px 9px; min-width: 72px; text-align: right; cursor: pointer; }
+    .res-lbl { font-size: 7.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .res-val { font-size: 13px; font-weight: 800; color: #facc15; line-height: 1.15; }
+    .res-val.gem { color: #67e8f9; }
+    .res-sub { font-size: 8.5px; color: #94a3b8; }
+
+    .boss-hud { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); z-index: 14; background: rgba(10, 15, 24, 0.92); border: 1px solid rgba(244, 63, 94, 0.45); border-radius: 12px; padding: 5px 12px; min-width: 240px; max-width: 76vw; display: none; text-align: center; }
+    .boss-hud.show { display: block; }
+    .boss-hud .btitle { font-size: 10.5px; font-weight: 800; color: #fda4af; }
+    .boss-hud .bmeta { font-size: 9.5px; color: #cbd5e1; margin-top: 2px; }
+
+    .side-left { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; z-index: 14; }
+    .side-btn { width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: #cbd5e1; font-size: 7px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; position: relative; }
+    .side-btn span { font-size: 13px; line-height: 1; }
+    .side-btn.compact-hide { display: none; }
+    .notif-dot { position: absolute; top: 4px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #f43f5e; box-shadow: 0 0 8px #f43f5e; }
+
+    .side-right { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 14; align-items: center; }
+    .slot-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .load-btn { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; position: relative; overflow: hidden; }
+    .load-btn.empty { opacity: 0.72; border-style: dashed; }
+    .load-btn.locked { opacity: 0.6; border-color: rgba(34, 211, 238, 0.35); background: rgba(8, 14, 24, 0.92); }
+    .load-btn.active-slot { border-color: rgba(56, 189, 248, 0.7); }
+    .load-btn.buffed { border-color: #facc15; box-shadow: 0 0 10px rgba(250, 204, 21, 0.35); }
+    .load-cd { position: absolute; inset: 0; background: rgba(3, 6, 12, 0.88); display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #e2e8f0; }
+    .art-svg { width: 22px; height: 22px; display: block; }
+    .slot-badge { font-size: 6.8px; font-weight: 700; color: #cbd5e1; line-height: 1; max-width: 42px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-info { width: 44px; border: 1px solid rgba(148, 163, 184, 0.22); background: #0c1322; color: #94a3b8; border-radius: 6px; padding: 2px 0; font-size: 6.8px; font-weight: 800; cursor: pointer; line-height: 1.1; }
+
+    .bottom-dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 8px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(5, 8, 15, 0), rgba(5, 8, 15, 0.95) 28%, rgba(5, 8, 15, 0.99)); z-index: 14; }
+    .upg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
+    .upg { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 6px 4px; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; transition: transform 0.12s, border-color 0.15s; }
+    .upg:active { transform: scale(0.95); }
+    .upg.can { border-color: #eab308; background: linear-gradient(180deg, rgba(234, 179, 8, 0.16), rgba(10, 15, 24, 0.96)); animation: canGlow 2s infinite; }
+    .upg.can strong { color: #fef08a; }
+    .upg.lock { opacity: 0.52; }
+    .upg strong { font-size: 10px; font-weight: 700; }
+    .upg small { font-size: 8.5px; color: var(--muted); }
+    .upg span { font-size: 10.5px; font-weight: 800; color: #eab308; }
+
+    .nav-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .tab { border: 1px solid var(--border); background: #0d1422; color: var(--muted); border-radius: 10px; padding: 6px 2px; font-size: 9px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .tab i { font-style: normal; font-size: 14px; line-height: 1; }
+    .tab.active { border-color: rgba(226, 232, 240, 0.55); background: #162033; color: #f8fafc; }
+
+    .welcome { position: fixed; inset: 0; background: rgba(4, 7, 13, 0.95); backdrop-filter: blur(10px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .welcome.hide { display: none; }
+    .welcome-card { width: 100%; max-width: 420px; background: #0b111d; border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .av-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 10px 0; }
+    .av-opt { height: 40px; border-radius: 9px; border: 1px solid var(--border); background: #111929; font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+    .av-opt.active { border-color: #e2e8f0; background: #1c2942; }
+
+    .drawer { position: fixed; inset: 0; background: rgba(3, 6, 12, 0.84); backdrop-filter: blur(6px); display: none; align-items: flex-end; justify-content: center; z-index: 35; }
+    .drawer.open { display: flex; }
+    .sheet { width: 100%; max-width: 760px; max-height: 89vh; background: #0b111d; border-top-left-radius: 18px; border-top-right-radius: 18px; border: 1px solid var(--border); padding: 15px 12px max(20px, env(safe-area-inset-bottom)); overflow-y: auto; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .sheet-head h2 { margin: 0; font-size: 15px; font-weight: 800; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    .offer-card { background: linear-gradient(135deg, #101d32, #0b1320); border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    .badge-hot { font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(234, 179, 8, 0.18); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.4); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 9px; padding: 8px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn.primary { border-color: rgba(148, 163, 184, 0.6); background: #172338; }
+    .btn.gold { border-color: rgba(234, 179, 8, 0.55); color: #fde047; }
+    .btn.gem { border-color: rgba(34, 211, 238, 0.55); color: #67e8f9; }
+    .btn.ok { border-color: rgba(16, 185, 129, 0.6); color: #6ee7b7; }
+    .btn.chaos { border-color: rgba(244, 63, 94, 0.65); color: #fda4af; background: #23101a; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .stat-box { background: #080d17; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 9px; padding: 7px; text-align: center; }
+    .stat-box b { display: block; font-size: 13px; color: #f8fafc; }
+    .stat-box small { font-size: 9.5px; color: #94a3b8; }
+
+    .chest-icon-btn { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+    .chest-icon-btn .ico { font-size: 28px; line-height: 1; }
+    .chest-icon-btn .cname { font-size: 10.5px; font-weight: 800; color: #e2e8f0; text-align: center; }
+    .chest-icon-btn .cdesc { font-size: 9px; color: #94a3b8; text-align: center; }
+    .chest-icon-btn .price { font-size: 11px; font-weight: 800; color: #67e8f9; }
+    .chest-icon-btn.myth .price { color: #facc15; }
+
+    .arsenal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 560px) { .arsenal-grid { grid-template-columns: repeat(3, 1fr); } }
+    .arsenal-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 9px 8px; display: flex; flex-direction: column; gap: 5px; }
+    .arsenal-card.eq { border-color: rgba(16, 185, 129, 0.75); background: #101c24; }
+    .arsenal-card .top-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .arsenal-card .cnt { font-size: 9.5px; font-weight: 800; color: #cbd5e1; }
+    .arsenal-card .title { font-size: 11.5px; font-weight: 800; color: #f8fafc; cursor: pointer; }
+    .arsenal-card .desc { font-size: 10px; color: #94a3b8; line-height: 1.25; min-height: 25px; }
+    .arsenal-card .art-svg { width: 30px; height: 30px; cursor: pointer; }
+    .arsenal-card .upg-btn { width: 100%; border: 1px solid rgba(34, 211, 238, 0.45); background: #0c1926; color: #67e8f9; border-radius: 7px; padding: 5px; font-size: 10px; font-weight: 800; cursor: pointer; }
+    .arsenal-card .upg-btn:disabled { opacity: 0.45; cursor: default; }
+
+    .clan-hero { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: linear-gradient(135deg, #111c30, #0b1220); border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .clan-badge { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 24px; background: #080d17; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .clan-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 10px; }
+    .clan-tab { padding: 7px 4px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.2); background: #0d1422; color: #94a3b8; font-weight: 700; font-size: 11px; cursor: pointer; }
+    .clan-tab.active { background: #17253d; color: #f8fafc; border-color: #38bdf8; }
+    .perk-card { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: #0c1322; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 11px; padding: 9px 11px; margin-top: 7px; }
+    .perk-card:first-child { margin-top: 0; }
+    .perk-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .member-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid rgba(148, 163, 184, 0.12); }
+    .member-row:first-child { border-top: 0; padding-top: 0; }
+    .tag-role { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: rgba(56, 189, 248, 0.16); color: #7dd3fc; font-weight: 700; }
+
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .status-dot.on { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.85); }
+    .status-dot.off { background: #64748b; opacity: 0.7; }
+    .member-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
+    .chat-box { max-height: 240px; overflow-y: auto; background: #060a12; border: 1px solid var(--border); border-radius: 10px; padding: 8px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .chat-msg { font-size: 11.5px; line-height: 1.3; padding: 5px 8px; border-radius: 8px; background: #0d1524; }
+    .chat-msg b { font-weight: 800; }
+
+    input[type="text"], textarea, select { width: 100%; background: #060a12; color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 8px; font-size: 12px; font-family: inherit; }
+    .bar { height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #22d3ee); transition: width 0.18s; }
+
+    .chest-stage { text-align: center; padding: 12px 10px; border-radius: 12px; border: 1px solid var(--border); background: #080d17; margin-bottom: 8px; }
+    .chest-emoji { font-size: 44px; display: inline-block; transition: transform 0.25s ease; }
+    .chest-emoji.opening { animation: chestShake 0.65s ease-in-out infinite; }
+    .chest-emoji.pop { transform: scale(1.22); }
+    .drop-card { display: flex; align-items: center; gap: 9px; background: #0c1322; border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; padding: 7px 9px; margin-top: 6px; text-align: left; cursor: pointer; }
+
+    .toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); background: #0d1422; border: 1px solid rgba(148, 163, 184, 0.5); padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; z-index: 60; opacity: 0; pointer-events: none; transition: opacity 0.2s; white-space: nowrap; }
+    .toast.show { opacity: 1; }
+
+    .guest-banner { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 25; background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.5); color: #f8fafc; padding: 4px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 700; display: none; gap: 8px; align-items: center; }
+    .guest-banner.show { display: flex; }
+    .guest-banner button { border: 1px solid var(--border); background: #090e17; color: #e2e8f0; border-radius: 999px; padding: 2px 8px; font-size: 9.5px; cursor: pointer; }
+
+    .style-chip { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: #090e17; font-size: 11px; font-weight: 700; color: #94a3b8; cursor: pointer; }
+    .style-chip.active { border-color: #38bdf8; color: #f8fafc; background: #172338; }
+
+    .skin-chip { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: #090e17; font-size: 10.5px; font-weight: 700; color: #cbd5e1; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .skin-chip.active { border-color: #eab308; background: #1c2331; color: #fef08a; }
+    .skin-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="c"></canvas>
+
+    <div class="top-bar">
+      <div class="profile-pill" id="profileBtn">
+        <div class="avatar-box" id="topAvatar">🦊</div>
+        <div class="profile-meta">
+          <div class="profile-name">
+            <span id="topNick">Гравець</span>
+            <span class="profile-tag" id="topTitleTag" style="display:none"></span>
+          </div>
+          <div class="profile-sub" id="topMapSub">Карта 1 · x1.00</div>
+        </div>
+      </div>
+      <div class="res-row">
+        <div class="res-pill" id="moneyPill">
+          <div class="res-lbl">Гроші</div>
+          <div class="res-val" id="moneyVal">0</div>
+          <div class="res-sub" id="dpsVal">Сила 1</div>
+        </div>
+        <div class="res-pill" id="gemsPill">
+          <div class="res-lbl">Кристали</div>
+          <div class="res-val gem" id="gemsVal">0</div>
+          <div class="res-sub" id="coopBadge">Крамниця</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="boss-hud" id="bossHud">
+      <div class="btitle" id="bossHudTitle">Бос</div>
+      <div class="bar" style="margin:4px 0"><i id="bossHudBar" style="width:100%"></i></div>
+      <div class="bmeta" id="bossHudMeta">60с · 0 HP</div>
+    </div>
+
+    <div class="guest-banner" id="guestBanner">
+      <span id="guestLabel">В гостях</span>
+      <button id="exitGuestBtn">Вихід</button>
+    </div>
+
+    <div class="side-left">
+      <button class="side-btn" id="clanBtn"><span>🛡️</span>КЛАН</button>
+      <button class="side-btn" id="bossBtn"><span>🐉</span>БОСИ</button>
+      <button class="side-btn compact-hide" id="chatBtn"><span>💬</span>ЧАТ</button>
+      <button class="side-btn compact-hide" id="friendsBtn"><span>👥</span>ДРУЗІ</button>
+      <button class="side-btn" id="mailBtn"><span>✉️</span>ПОШТА<i class="notif-dot" id="mailDot" style="display:none"></i></button>
+      <button class="side-btn compact-hide" id="shopBtn"><span>💎</span>МАГАЗ</button>
+      <button class="side-btn" id="moreSideBtn"><span>⋯</span>ЩЕ</button>
+    </div>
+
+    <div class="side-right" id="loadoutBar"></div>
+
+    <div class="bottom-dock">
+      <div class="upg-grid">
+        <button class="upg" id="upgPower"><strong>Сила</strong><small id="lvlPower">Рв.1</small><span id="costPower">15</span></button>
+        <button class="upg" id="upgSpeed"><strong>Швидкість</strong><small id="lvlSpeed">Рв.1</small><span id="costSpeed">25</span></button>
+        <button class="upg" id="upgMoney"><strong>Гроші</strong><small id="lvlMoney">Рв.1</small><span id="costMoney">30</span></button>
+        <button class="upg" id="upgBalls"><strong>+Куля</strong><small id="lvlBalls">1/12</small><span id="costBalls">800</span></button>
+      </div>
+      <div class="nav-tabs">
+        <button class="tab active" data-tab="play"><i>🎮</i><span>Гра</span></button>
+        <button class="tab" data-tab="chest"><i>🧰</i><span>Кейси</span></button>
+        <button class="tab" data-tab="inv"><i>🎒</i><span>Арсенал</span></button>
+        <button class="tab" data-tab="perks"><i>⚡</i><span>Перки</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="welcome" id="welcomeModal">
+    <div class="welcome-card">
+      <h2 style="margin:0 0 6px">Розлам Скла</h2>
+      <input type="text" id="startNick" maxlength="18" placeholder="Нікнейм..." value="Гравець">
+      <div class="av-grid" id="startAvGrid"></div>
+      <div class="row" style="margin-top:8px">
+        <label class="btn" style="flex:1;text-align:center">Фото<input type="file" accept="image/*" id="startPhotoInput" hidden></label>
+        <button class="btn primary" style="flex:1" id="startConfirmBtn">Почати</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer" id="drawer"><div class="sheet" id="sheet"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch {}
+
+      if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const rad = Math.min(r || 0, w / 2, h / 2);
+          this.beginPath();
+          this.moveTo(x + rad, y);
+          this.arcTo(x + w, y, x + w, y + h, rad);
+          this.arcTo(x + w, y + h, x, y + h, rad);
+          this.arcTo(x, y + h, x, y, rad);
+          this.arcTo(x, y, x + w, y, rad);
+          this.closePath();
+          return this;
+        };
+      }
+
+      const esc = s => String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+      const SAVE_KEYS = ['echo_drop_shatter_v19_instant_save', 'echo_drop_shatter_v18_skill_dmg', 'echo_drop_shatter_v17_orb_skills'];
+      const ACTIVE_KEY = SAVE_KEYS[0];
+      const AVATARS = ['🦊','🐺','🐉','⚡','🔮','🛡️','👑','🦅','🤖','🔥','❄️','🌙'];
+      const BASE_MAPS = 120;
+      const MIN_REBIRTH_MAP = 10;
+      const NICK_CHANGE_GEMS = 100;
+      const NICK_COLOR_GEMS = 150;
+
+      const NICK_COLORS = [
+        { id: 'default', name: 'Стандарт', hex: '#e2e8f0', price: 0 },
+        { id: 'cyan', name: 'Неон-блакитний', hex: '#67e8f9', price: 150 },
+        { id: 'gold', name: 'Золотий', hex: '#fde047', price: 150 },
+        { id: 'rose', name: 'Рубіновий', hex: '#fb7185', price: 150 },
+        { id: 'violet', name: 'Аметист', hex: '#c084fc', price: 150 },
+        { id: 'emerald', name: 'Смарагд', hex: '#34d399', price: 150 }
+      ];
+
+      const BACKGROUNDS = [
+        { id: 'space', name: 'Космос', bg: ['#04070e', '#0a1222'] },
+        { id: 'grid', name: 'Неон-сітка', bg: ['#070512', '#120a26'] },
+        { id: 'aurora', name: 'Сяйво', bg: ['#040e12', '#082026'] },
+        { id: 'gold', name: 'Пил', bg: ['#0e0b05', '#1a1409'] },
+        { id: 'chaos', name: 'Хаос', bg: ['#12050b', '#240814'] }
+      ];
+
+      const BALL_SKINS = [
+        { id: 'classic', name: 'Класика', fill: '#f1f5f9', stroke: '#38bdf8', trail: '148,163,184', price: 0 },
+        { id: 'neon', name: 'Неон', fill: '#67e8f9', stroke: '#06b6d4', trail: '34,211,238', price: 40 },
+        { id: 'plasma', name: 'Плазма', fill: '#e879f9', stroke: '#a855f7', trail: '192,132,252', price: 90 },
+        { id: 'gold', name: 'Золото', fill: '#fef08a', stroke: '#eab308', trail: '250,204,21', price: 150 },
+        { id: 'ember', name: 'Вогонь', fill: '#fdba74', stroke: '#f97316', trail: '249,115,22', price: 200 }
+      ];
+
+      const SLOT_UNLOCK_RULES = [
+        null,
+        { type: 'gems', price: 250, label: '250 💎' },
+        { type: 'gems', price: 500, label: '500 💎' },
+        { type: 'real', price: 149, label: '149 ₴' }
+      ];
+
+      const SHOP_PACKS = [
+        { id: 'gem_pack_1', title: 'Жменя кристалів', desc: '+450 💎 для кейсів, скінів і слотів', priceUah: 119, once: false, tag: '', kind: 'gems' },
+        { id: 'gem_pack_2', title: 'Скриня самоцвітів', desc: '+1200 💎 + 150 💎 у скарбницю клану', priceUah: 249, once: false, tag: 'ВИГІДНО', kind: 'gems' },
+        { id: 'starter_pack', title: 'Стартовий набір', desc: '+300 💎, 1 міфічний кейс та скін «Неон»', priceUah: 79, once: true, tag: 'ХІТ', kind: 'donate' },
+        { id: 'vip_pass', title: 'VIP-перепустка', desc: 'Постійно +15% до монет і кристалів + 200 💎', priceUah: 299, once: true, tag: 'VIP', kind: 'donate' }
+      ];
+
+      const CASE_DEFS = [
+        { id: 'common', name: 'Скляний кейс', desc: '1 навик · базовий шанс', icon: '📦', cost: 35, rolls: 1, cls: '' },
+        { id: 'rare', name: 'Неоновий кейс', desc: '2 навики · вищий тир', icon: '🧰', cost: 85, rolls: 2, cls: '' },
+        { id: 'mythic', name: 'Королівський кейс', desc: '3 навики · топ-рідкість', icon: '👑', cost: 190, rolls: 3, cls: 'myth' }
+      ];
+
+      const WEEKLY_BOSSES = [
+        { day: 0, name: 'Недільний Страж Скла', shape: 'castle', hp: 420000, rewardGems: 110 },
+        { day: 1, name: 'Понеділковий Кристалоїд', shape: 'diamond', hp: 460000, rewardGems: 115 },
+        { day: 2, name: 'Вівторковий Зоряний Горн', shape: 'star', hp: 520000, rewardGems: 125 },
+        { day: 3, name: 'Середовий Серцерозлам', shape: 'heart', hp: 580000, rewardGems: 130 },
+        { day: 4, name: 'Четверговий Турбо-Колос', shape: 'car', hp: 650000, rewardGems: 140 },
+        { day: 5, name: 'П’ятничний Шторм-Хвиля', shape: 'wave', hp: 720000, rewardGems: 150 },
+        { day: 6, name: 'Суботній Бастіон Хаосу', shape: 'castle', hp: 820000, rewardGems: 170 }
+      ];
+
+      const WORLD_BOSS_TIERS = [
+        { range: 'Топ 1', prize: '💎 900 · 💰 250K · #GODGLASS · VIP 7д' },
+        { range: 'Топ 2', prize: '💎 650 · 💰 180K · #SHATTER2 · VIP 7д' },
+        { range: 'Топ 3', prize: '💎 500 · 💰 140K · #PRISM3 · VIP 3д' },
+        { range: 'Топ 4–10', prize: '💎 320 · 💰 90K · #VANGUARD · VIP 3д' },
+        { range: 'Топ 10–25', prize: '💎 210 · 💰 55K · #BREAKER · VIP 1д' },
+        { range: 'Топ 25–100', prize: '💎 130 · 💰 30K · #ECHO · Колір ніку' },
+        { range: 'Топ 100–750', prize: '💎 75 · 💰 12K · #SHARD' },
+        { range: '750+', prize: '💎 35 · 💰 5K · Участь' }
+      ];
+
+      const MAP_THEMES = [
+        { bg: ['#05080f', '#0c1320'], hue: 210 },
+        { bg: ['#050d12', '#0b1c26'], hue: 192 },
+        { bg: ['#110709', '#210d12'], hue: 8 },
+        { bg: ['#090712', '#141024'], hue: 258 },
+        { bg: ['#070b0d', '#111a1d'], hue: 172 },
+        { bg: ['#12060c', '#260917'], hue: 335 }
+      ];
+      const MAP_SHAPES = ['diamond', 'star', 'heart', 'car', 'castle', 'wave'];
+
+      function getMapInfo(absMap) {
+        const isChaos = absMap > BASE_MAPS;
+        const chaosCycle = isChaos ? Math.floor((absMap - 1) / BASE_MAPS) : 0;
+        const localMap = ((absMap - 1) % BASE_MAPS) + 1;
+        const theme = isChaos ? MAP_THEMES[5] : MAP_THEMES[(localMap - 1) % 5];
+        const shape = MAP_SHAPES[(absMap - 1) % MAP_SHAPES.length];
+        const shapeNames = { diamond: 'Ромбік', star: 'Зірочка', heart: 'Сердечко', car: 'Авто', castle: 'Фортеця', wave: 'Хвиля' };
+        const label = isChaos ? `Хаос ${chaosCycle} · ${shapeNames[shape]}` : `Карта ${localMap} · ${shapeNames[shape]}`;
+        const driftAmp = isChaos ? 7 : (localMap % 4 === 0 ? 4 : 0);
+        return { absMap, localMap, isChaos, chaosCycle, shape, label, theme, driftAmp, driftSpeed: 0.001 };
+      }
+
+      const BUILD_STYLES = [
+        { id: 'sniper', name: 'Снайпер', dmgMult: 1.22, speedMult: 1.03, goldMult: 1.04 },
+        { id: 'pyro', name: 'Піро', dmgMult: 1.08, speedMult: 0.97, goldMult: 1.2 },
+        { id: 'volt', name: 'Вольт', dmgMult: 1.1, speedMult: 1.06, goldMult: 1.1 }
+      ];
+
+      const ART_SVG = {
+        shatter_burst: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="8" fill="#cbd5e1"/><path d="M24 5v9M24 34v9M5 24h9M34 24h9M10 10l7 7M31 31l7 7M38 10l-7 7M17 31l-7 7" stroke="#f87171" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+        chain_lightning: `<svg class="art-svg" viewBox="0 0 48 48"><path d="M27 5L11 26h11l-2 17 17-22H26z" fill="#38bdf8"/></svg>`,
+        flame_aura: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 4"/><path d="M24 11c5 6 9 11 9 17a9 9 0 0 1-18 0c0-4 2-8 5-10 0 3 2 5 4 5z" fill="#ea580c"/></svg>`,
+        saw_orbit: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="3 4"/><circle cx="24" cy="10" r="5" fill="#cbd5e1"/><circle cx="24" cy="38" r="5" fill="#cbd5e1"/></svg>`,
+        drone_spark: `<svg class="art-svg" viewBox="0 0 48 48"><rect x="14" y="19" width="20" height="10" rx="4" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/><path d="M7 14h34M24 29v12" stroke="#34d399" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+        drone_pyro: `<svg class="art-svg" viewBox="0 0 48 48"><rect x="14" y="18" width="20" height="10" rx="4" fill="#475569" stroke="#f87171" stroke-width="1.5"/><circle cx="24" cy="36" r="5" fill="#dc2626"/></svg>`,
+        drone_cryo: `<svg class="art-svg" viewBox="0 0 48 48"><path d="M24 7v34M7 24h34M12 12l24 24M36 12L12 36" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+        meteor_drop: `<svg class="art-svg" viewBox="0 0 48 48"><path d="M37 9L19 27" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="29" r="8" fill="#475569" stroke="#f97316" stroke-width="2"/></svg>`,
+        prism_beam: `<svg class="art-svg" viewBox="0 0 48 48"><polygon points="24,8 39,37 9,37" fill="none" stroke="#cbd5e1" stroke-width="2.2"/><line x1="5" y1="24" x2="43" y2="24" stroke="#38bdf8" stroke-width="2.4"/></svg>`,
+        echo_shield: `<svg class="art-svg" viewBox="0 0 48 48"><path d="M24 7l13 5v11c0 9-5 15-13 18-8-3-13-9-13-18V12z" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/></svg>`,
+        magnet_core: `<svg class="art-svg" viewBox="0 0 48 48"><path d="M13 13v13a11 11 0 0 0 22 0V13" fill="none" stroke="#94a3b8" stroke-width="5.5" stroke-linecap="round"/><path d="M13 13h6M29 13h6" stroke="#e2e8f0" stroke-width="5.5"/></svg>`,
+        gold_rush: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="20" cy="26" r="9" fill="#ca8a04" stroke="#fef08a" stroke-width="1.5"/><circle cx="30" cy="20" r="8" fill="#eab308"/></svg>`,
+        shrapnel_plus: `<svg class="art-svg" viewBox="0 0 48 48"><polygon points="24,6 31,20 42,24 31,28 24,42 17,28 6,24 17,20" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.5"/></svg>`,
+        acid_mist: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="25" r="12" fill="#065f46" opacity=".6"/><circle cx="19" cy="23" r="4" fill="#34d399"/><circle cx="29" cy="28" r="5" fill="#10b981"/></svg>`,
+        shock_nova: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="#818cf8" stroke-width="2.2"/><circle cx="24" cy="24" r="6" fill="#cbd5e1"/></svg>`,
+        drone_medic: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><path d="M24 16v16M16 24h16" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round"/></svg>`,
+        ricochet_x: `<svg class="art-svg" viewBox="0 0 48 48"><path d="M10 37L24 13l14 24" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linejoin="round"/><circle cx="24" cy="13" r="3.5" fill="#38bdf8"/></svg>`,
+        chrono_slow: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="#0f172a" stroke="#94a3b8" stroke-width="2.2"/><path d="M24 15v10l6 4" stroke="#e2e8f0" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+        tesla_coil: `<svg class="art-svg" viewBox="0 0 48 48"><rect x="20" y="25" width="8" height="14" rx="2" fill="#64748b"/><path d="M11 17c8-7 18-7 26 0M15 11c5-4 13-4 18 0" fill="none" stroke="#a78bfa" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+        volt_surge: `<svg class="art-svg" viewBox="0 0 48 48"><rect x="11" y="16" width="22" height="16" rx="3" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/><path d="M24 19l-4 6h4l-2 6 6-7h-4z" fill="#34d399"/></svg>`,
+        glass_bane: `<svg class="art-svg" viewBox="0 0 48 48"><path d="M11 37L35 13" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/><path d="M31 9l8 8-4 4-8-8z" fill="#64748b"/></svg>`,
+        coin_magnet: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" fill="#1e293b" stroke="#eab308" stroke-width="2.5"/><circle cx="24" cy="24" r="4" fill="#eab308"/></svg>`,
+        twin_echo: `<svg class="art-svg" viewBox="0 0 48 48"><circle cx="19" cy="24" r="8" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="29" cy="24" r="8" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/></svg>`,
+        over_prism: `<svg class="art-svg" viewBox="0 0 48 48"><polygon points="24,6 40,24 24,42 8,24" fill="none" stroke="#cbd5e1" stroke-width="2.2"/><circle cx="24" cy="24" r="5.5" fill="#38bdf8"/></svg>`
+      };
+
+      const SKILL_META = {
+        shatter_burst: { name: 'Розламний вибух', desc: 'Точний удар по 2 найближчих до шару плитах з урахуванням рівня навички.', power: 5.0, kind: 'orbit', color: '#f87171', targets: 2, radius: 64 },
+        chain_lightning: { name: 'Ланцюг блискавки', desc: 'Дуга урону від шару по 3 найближчих плитах.', power: 4.4, kind: 'arc', color: '#38bdf8', targets: 3, radius: 85 },
+        flame_aura: { name: 'Вогняна аура', desc: 'Гаряче кільце навколо шару підпалює плити в радіусі.', power: 3.8, kind: 'aura', color: '#f97316', targets: 2, radius: 48 },
+        saw_orbit: { name: 'Орбітальні пили', desc: 'Дві пили на орбіті шару ріжуть сусідні плити.', power: 3.6, kind: 'saw', color: '#cbd5e1', targets: 1, radius: 38 },
+        drone_spark: { name: 'Дрон-іскра', desc: 'Мікро-дрон б’є точковим розрядом по найближчій плиті.', power: 3.2, kind: 'drone', color: '#34d399', targets: 1, radius: 55 },
+        drone_pyro: { name: 'Піро-дрон', desc: 'Підсилює пробиття броньованих плит навколо шару.', power: 4.1, kind: 'drone', color: '#fb7185', targets: 1, radius: 55 },
+        drone_cryo: { name: 'Кріо-дрон', desc: 'Підвищує шанс криту та додає крижаний урон.', power: 4.3, kind: 'drone', color: '#7dd3fc', targets: 1, radius: 55 },
+        meteor_drop: { name: 'Метеорит', desc: 'Прицільний метеоритний удар по 2 найміцніших плитах біля шару.', power: 5.4, kind: 'burst', color: '#fb923c', targets: 2, radius: 110 },
+        prism_beam: { name: 'Призмовий промінь', desc: 'Промінь урону від шару по 2 плитах на лінії.', power: 4.7, kind: 'beam', color: '#22d3ee', targets: 2, radius: 88 },
+        echo_shield: { name: 'Щит відлуння', desc: 'Захисний баф + точний удар по найближчій плиті.', power: 3.5, kind: 'shield', color: '#94a3b8', targets: 1, radius: 52 },
+        magnet_core: { name: 'Магнітне ядро', desc: 'Притягує шар і наносить концентрований урон по 2 цілях.', power: 4.2, kind: 'magnet', color: '#60a5fa', targets: 2, radius: 82 },
+        gold_rush: { name: 'Золота лихоманка', desc: 'x2 до грошей на 10с + бонусний урон по плиті.', power: 4.5, kind: 'gold', color: '#facc15', targets: 1, radius: 56 },
+        shrapnel_plus: { name: 'Шрапнель+', desc: 'Підсилює базовий урон та осколковий множник.', power: 3.9, kind: 'orbit', color: '#e2e8f0', targets: 1, radius: 42 },
+        acid_mist: { name: 'Кислотний туман', desc: 'Роз’їдає найближчі міцні плити біля шару.', power: 3.7, kind: 'aura', color: '#10b981', targets: 2, radius: 46 },
+        shock_nova: { name: 'Ударна нова', desc: 'Концентрований імпульс по 2 сусідніх плитах.', power: 4.8, kind: 'burst', color: '#818cf8', targets: 2, radius: 66 },
+        drone_medic: { name: 'Дрон-стабілізатор', desc: 'Вирівнює орбіту та додає стабільний урон.', power: 3.1, kind: 'drone', color: '#38bdf8', targets: 1, radius: 52 },
+        ricochet_x: { name: 'Рикошет X', desc: 'Підсилює відскоки та урон від кутів.', power: 4.0, kind: 'orbit', color: '#38bdf8', targets: 1, radius: 44 },
+        chrono_slow: { name: 'Хроно-сповільнення', desc: 'Точне ведення шару 10с + урон по цілі.', power: 3.8, kind: 'shield', color: '#a78bfa', targets: 1, radius: 54 },
+        tesla_coil: { name: 'Котушка Тесли', desc: 'Дуги урону по 2 найближчих плитах.', power: 5.2, kind: 'arc', color: '#c084fc', targets: 2, radius: 74 },
+        volt_surge: { name: 'Вольт-сплеск', desc: 'Розряджає шар по 2 цілях з прискоренням.', power: 4.9, kind: 'burst', color: '#34d399', targets: 2, radius: 70 },
+        glass_bane: { name: 'Гроза скла', desc: '+30% урону по плитах + пробивний удар.', power: 4.6, kind: 'beam', color: '#f8fafc', targets: 1, radius: 56 },
+        coin_magnet: { name: 'Магніт монет', desc: 'Додає бонусні монети та точний урон.', power: 4.4, kind: 'gold', color: '#eab308', targets: 1, radius: 56 },
+        twin_echo: { name: 'Двійне відлуння', desc: 'Тінь-двійник дублює уроном по цілі.', power: 5.1, kind: 'echo', color: '#e879f9', targets: 1, radius: 48 },
+        over_prism: { name: 'Над-призма', desc: 'Потужний промінь по 3 плитах навколо шару.', power: 5.8, kind: 'beam', color: '#67e8f9', targets: 3, radius: 92 }
+      };
+
+      const ABILITIES = Object.keys(ART_SVG).map((id, i) => ({
+        id,
+        name: SKILL_META[id]?.name || id,
+        desc: SKILL_META[id]?.desc || '',
+        power: SKILL_META[id]?.power || 3.5,
+        kind: SKILL_META[id]?.kind || 'orbit',
+        color: SKILL_META[id]?.color || '#38bdf8',
+        targets: SKILL_META[id]?.targets || 1,
+        radius: SKILL_META[id]?.radius || 60,
+        cd: ['shatter_burst','chain_lightning','meteor_drop','prism_beam','echo_shield','magnet_core','gold_rush','shock_nova','chrono_slow','volt_surge','twin_echo','over_prism'].includes(id) ? 14 + (i % 5) * 3 : 0
+      }));
+
+      const EXTRA_PERKS = [
+        { id: 'critDmg', name: 'Крит-сила', desc: 'Множник критичного урону по плитах.', max: 50, base: 180, mult: 1.34, perLv: '+8% крит-урон' },
+        { id: 'shardBonus', name: 'Осколки', desc: 'Підсилює урон осколків і навичок.', max: 50, base: 220, mult: 1.36, perLv: '+7% урон навичок' },
+        { id: 'comboHold', name: 'Комбо-ритм', desc: 'Довше тримає серію влучань.', max: 30, base: 300, mult: 1.38, perLv: '+140мс комбо' },
+        { id: 'pierceChance', name: 'Пробиття', desc: 'Підвищує шанс криту та пробиття.', max: 40, base: 450, mult: 1.42, perLv: '+0.6% шанс' },
+        { id: 'cdr', name: 'Перезарядка', desc: 'Скорочує КД активних навиків.', max: 30, base: 380, mult: 1.4, perLv: '-1.5% КД (до 45%)' },
+        { id: 'gemDrop', name: 'Кристали', desc: 'Шанс додаткових 💎 при розбитті.', max: 40, base: 600, mult: 1.45, perLv: '+0.25% шанс 💎' },
+        { id: 'auraRadius', name: 'Магніт-поле', desc: 'Розширює радіус наведення кулі.', max: 30, base: 500, mult: 1.38, perLv: '+10px поле' },
+        { id: 'droneDmg', name: 'Дрони й аури', desc: 'Підсилює орбітальні та дугові навички.', max: 50, base: 420, mult: 1.36, perLv: '+10% орбіт/дуг' },
+        { id: 'bossHunter', name: 'Мисливець босів', desc: 'Додатковий урон по босах.', max: 50, base: 750, mult: 1.42, perLv: '+14% по босах' },
+        { id: 'offlineYield', name: 'Офлайн-потік', desc: 'Збільшує прибуток у офлайні.', max: 25, base: 480, mult: 1.38, perLv: '+12% офлайн' },
+        { id: 'startScale', name: 'Стартовий імпульс', desc: 'Базовий множник сили після рестарту.', max: 20, base: 900, mult: 1.48, perLv: '+12% сила старту' },
+        { id: 'luckyShard', name: 'Точний резонанс', desc: 'Підсилює критичний відгук навичок.', max: 40, base: 680, mult: 1.4, perLv: '+6% резонанс' }
+      ];
+
+      const COOP_ACHIEVEMENTS = [
+        { id: 'shatter_500', title: '500 блоків', goal: 500, rewardGems: 60 },
+        { id: 'maps_10', title: '10 карт', goal: 10, rewardGems: 90 },
+        { id: 'chests_15', title: '15 кейсів', goal: 15, rewardGems: 120 },
+        { id: 'coop_coins_50k', title: '50K спільних', goal: 50000, rewardGems: 150 }
+      ];
+
+      const PROFANITY_RE = /(ху[йяєюі]|п[іи]зд|еб[аиоу]|їб[аиоу]|бля[дт]?|сук[аи]|муд[аои]|долбо[её]|шлюх|пид[оа]р|fuck|shit|bitch|cunt|dick|asshole)/i;
+
+      const defaultState = {
+        initialized: false, nick: 'Гравець', avatar: '🦊', photoUrl: '',
+        nickColor: '#e2e8f0', ownedNickColors: ['#e2e8f0'], titleTag: '',
+        soundEnabled: true, styleId: 'volt',
+        bgId: 'space', skinId: 'classic', ownedSkins: ['classic'],
+        vipPass: false, vipUntil: 0, purchasedPacks: [],
+        lastSaveTime: Date.now(), lastMorningRewardDay: '',
+        money: 0, gems: 180, mapIndex: 1, mapsCleared: 0, prestiges: 0, panesShattered: 0,
+        powerLv: 1, speedLv: 1, moneyLv: 1, ballsCount: 1, trailLv: 1,
+        extraPerks: {}, inventory: [], skillLevels: {}, equipped: [], unlockedSlots: 1,
+        cd: {}, activeBuffs: { shieldUntil: 0, goldUntil: 0, prismUntil: 0, chronoUntil: 0, dmgBoostUntil: 0, surgeUntil: 0 },
+        chestsOpened: 0, lastChestDrops: [],
+        panesSave: null,
+        clanId: null, clanSubTab: 'overview', clanOnlyOnline: false, guestMember: null,
+        clans: [
+          {
+            id: 'clan_1', name: 'Сонячний Розлам', avatar: '🛡️', desc: 'Активний клан для щоденних босів.', joinMode: 'open',
+            gemsPool: 420, cap: 50, perks: { money: 1, dmg: 1, speed: 1 }, bossHp: 120000, bossMaxHp: 120000,
+            members: [
+              { name: 'Вортекс', role: 'Лідер', online: true, activity: 'На карті', lastSeen: 'зараз', money: 840000, balls: 5, map: 45, color: '#eab308', bossDmg: 48500 },
+              { name: 'Нікс', role: 'Офіцер', online: true, activity: 'Б’є боса', lastSeen: 'зараз', money: 520000, balls: 4, map: 22, color: '#818cf8', bossDmg: 31200 },
+              { name: 'Кайто', role: 'Учасник', online: false, activity: 'Офлайн', lastSeen: '14 хв тому', money: 195000, balls: 3, map: 8, color: '#38bdf8', bossDmg: 14900 }
+            ]
+          },
+          {
+            id: 'clan_2', name: 'Кришталевий Легіон', avatar: '💠', desc: 'Вступ за підтвердженням лідера.', joinMode: 'approval',
+            gemsPool: 890, cap: 60, perks: { money: 2, dmg: 2, speed: 1 }, bossHp: 260000, bossMaxHp: 260000,
+            members: [
+              { name: 'Міра', role: 'Лідер', online: true, activity: 'На карті', lastSeen: 'зараз', money: 2400000, balls: 6, map: 80, color: '#22d3ee', bossDmg: 92000 },
+              { name: 'Данте', role: 'Учасник', online: false, activity: 'Офлайн', lastSeen: '2 год тому', money: 910000, balls: 4, map: 25, color: '#10b981', bossDmg: 41000 }
+            ]
+          }
+        ],
+        coopRoom: { active: false, code: 'КЛАН-20', playersCount: 2, maxPlayers: 20, sharedCoins: 0, claimedAch: [] },
+        bossState: { dayKey: '', attemptsLeft: 3, totalDmg: 0, clearedDays: [] },
+        worldBoss: { dmg: 0, rank: 124, claimable: false },
+        friends: [
+          { id: 'f_1', nick: 'Міра', avatar: '🔮', online: true, map: 42, color: '#22d3ee' },
+          { id: 'f_2', nick: 'Вортекс', avatar: '👑', online: true, map: 45, color: '#fde047' }
+        ],
+        friendRequests: [{ id: 'fr_1', nick: 'Кайто', avatar: '⚡', map: 14 }],
+        chat: {
+          tab: 'global',
+          global: [
+            { sender: 'Система', color: '#67e8f9', text: 'Ласкаво просимо у Розлам Скла!' },
+            { sender: 'Міра', color: '#22d3ee', text: 'Хто йде на світового боса?' }
+          ],
+          clan: [{ sender: 'Вортекс', color: '#fde047', text: 'Не забувайте 3 спроби на щоденного боса.' }],
+          dm: { 'Міра': [{ sender: 'Міра', color: '#22d3ee', text: 'Привіт! Готові до спільної карти?' }] },
+          activeDm: 'Міра'
+        },
+        mail: [
+          { id: 'm_welcome', title: 'Вітальний пакунок від розробника', body: 'Дякуємо за тест! Отримуй кристали та готуйся до світового боса.', gems: 60, money: 250, claimed: false, future: false },
+          { id: 'm_future_1', title: 'Анонс: Нові фігури та сезон', body: 'У наступному оновленні додамо ще більше візерунків плит та турнірні нагороди.', gems: 0, money: 0, claimed: true, future: true }
+        ]
+      };
+
+      function loadInitialState() {
+        let loaded = null;
+        for (const k of SAVE_KEYS) {
+          try {
+            const raw = localStorage.getItem(k);
+            if (raw) { loaded = JSON.parse(raw); break; }
+          } catch {}
+        }
+        const merged = {
+          ...JSON.parse(JSON.stringify(defaultState)),
+          ...(loaded || {}),
+          extraPerks: { ...((loaded && loaded.extraPerks) || {}) },
+          skillLevels: { ...((loaded && loaded.skillLevels) || {}) },
+          activeBuffs: { ...defaultState.activeBuffs, ...((loaded && loaded.activeBuffs) || {}) },
+          coopRoom: { ...defaultState.coopRoom, ...((loaded && loaded.coopRoom) || {}) },
+          bossState: { ...defaultState.bossState, ...((loaded && loaded.bossState) || {}) },
+          worldBoss: { ...defaultState.worldBoss, ...((loaded && loaded.worldBoss) || {}) },
+          chat: { ...defaultState.chat, ...((loaded && loaded.chat) || {}) }
+        };
+        merged.unlockedSlots = Math.max(1, Math.min(4, Number(merged.unlockedSlots) || 1));
+        merged.equipped = (Array.isArray(merged.equipped) ? merged.equipped : []).slice(0, merged.unlockedSlots);
+        if (!Array.isArray(merged.ownedSkins) || !merged.ownedSkins.length) merged.ownedSkins = ['classic'];
+        if (!Array.isArray(merged.ownedNickColors) || !merged.ownedNickColors.length) merged.ownedNickColors = ['#e2e8f0'];
+        if (!Array.isArray(merged.purchasedPacks)) merged.purchasedPacks = [];
+        if (!Array.isArray(merged.mail)) merged.mail = JSON.parse(JSON.stringify(defaultState.mail));
+        if (merged.clanId && !merged.clans.some(c => c.id === merged.clanId)) merged.clanId = null;
+        return merged;
+      }
+
+      let state = loadInitialState();
+
+      function validateClanName(rawName, excludeClanId = null) {
+        const clean = (rawName || '').trim().replace(/\s+/g, ' ');
+        if (clean.length < 3) return { ok: false, msg: 'Назва клану — мінімум 3 символи' };
+        if (PROFANITY_RE.test(clean.toLowerCase().replace(/[^a-zа-яіїєґ0-9]/gi, ''))) {
+          return { ok: false, msg: 'Назва клану не може містити нецензурну лексику' };
+        }
+        const norm = clean.toLowerCase();
+        const dup = state.clans.some(c => c.id !== excludeClanId && c.name.trim().toLowerCase() === norm);
+        if (dup) return { ok: false, msg: 'Клан з такою назвою вже існує' };
+        return { ok: true, name: clean.slice(0, 22) };
+      }
+
+      function encodeCloudSave(obj) {
+        const slim = {
+          n: obj.nick, a: obj.avatar, nc: obj.nickColor, onc: obj.ownedNickColors, tt: obj.titleTag,
+          s: obj.styleId, bg: obj.bgId, skn: obj.skinId, os: obj.ownedSkins,
+          vip: obj.vipPass ? 1 : 0, pp: obj.purchasedPacks || [],
+          m: Math.floor(obj.money), g: Math.floor(obj.gems),
+          mi: obj.mapIndex, mc: obj.mapsCleared, pr: obj.prestiges, ps: obj.panesShattered,
+          pl: obj.powerLv, sl: obj.speedLv, ml: obj.moneyLv, bc: obj.ballsCount, tl: obj.trailLv,
+          ep: obj.extraPerks, inv: obj.inventory, sk: obj.skillLevels, eq: obj.equipped,
+          us: obj.unlockedSlots, co: obj.chestsOpened, psave: obj.panesSave,
+          ci: obj.clanId, clans: obj.clans,
+          cr: obj.coopRoom, bs: obj.bossState, wb: obj.worldBoss, fr: obj.friends, frq: obj.friendRequests,
+          ch: obj.chat, mlMail: obj.mail, lmr: obj.lastMorningRewardDay
+        };
+        const bytes = new TextEncoder().encode(JSON.stringify(slim));
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeCloudSave(code) {
+        const b64 = code.replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const d = JSON.parse(new TextDecoder().decode(bytes));
+        return {
+          initialized: true, nick: d.n || 'Гравець', avatar: d.a || '🦊',
+          nickColor: d.nc || '#e2e8f0', ownedNickColors: Array.isArray(d.onc) ? d.onc : ['#e2e8f0'], titleTag: d.tt || '',
+          styleId: d.s || 'volt', bgId: d.bg || 'space', skinId: d.skn || 'classic', ownedSkins: Array.isArray(d.os) ? d.os : ['classic'],
+          vipPass: Boolean(d.vip), purchasedPacks: Array.isArray(d.pp) ? d.pp : [],
+          money: Number(d.m) || 0, gems: Number(d.g) || 0, mapIndex: Math.max(1, Number(d.mi) || 1),
+          mapsCleared: Number(d.mc) || 0, prestiges: Math.max(0, Number(d.pr) || 0), panesShattered: Number(d.ps) || 0,
+          powerLv: Math.max(1, Number(d.pl) || 1), speedLv: Math.max(1, Number(d.sl) || 1),
+          moneyLv: Math.max(1, Number(d.ml) || 1), ballsCount: Math.max(1, Math.min(12, Number(d.bc) || 1)),
+          trailLv: Math.max(1, Number(d.tl) || 1), extraPerks: d.ep || {}, inventory: d.inv || [],
+          skillLevels: d.sk || {}, equipped: Array.isArray(d.eq) ? d.eq : [],
+          unlockedSlots: Math.max(1, Math.min(4, Number(d.us) || 1)), chestsOpened: Number(d.co) || 0,
+          panesSave: d.psave || null,
+          clanId: d.ci || null, clans: Array.isArray(d.clans) && d.clans.length ? d.clans : defaultState.clans,
+          coopRoom: { ...defaultState.coopRoom, ...(d.cr || {}) },
+          bossState: { ...defaultState.bossState, ...(d.bs || {}) },
+          worldBoss: { ...defaultState.worldBoss, ...(d.wb || {}) },
+          friends: Array.isArray(d.fr) ? d.fr : defaultState.friends,
+          friendRequests: Array.isArray(d.frq) ? d.frq : defaultState.friendRequests,
+          chat: { ...defaultState.chat, ...(d.ch || {}) },
+          mail: Array.isArray(d.mlMail) ? d.mlMail : defaultState.mail,
+          lastMorningRewardDay: d.lmr || ''
+        };
+      }
+
+      const nowDate = new Date();
+      const todayKey = `${nowDate.getFullYear()}-${nowDate.getMonth() + 1}-${nowDate.getDate()}`;
+      if (state.initialized && nowDate.getHours() >= 7 && state.lastMorningRewardDay !== todayKey) {
+        state.lastMorningRewardDay = todayKey;
+        const morningGems = state.clanId ? 45 : 20;
+        state.mail.unshift({
+          id: 'm_morning_' + todayKey,
+          title: 'Ранкова нагорода за урон',
+          body: `Ти отримав +${morningGems} 💎 за ранковий підсумок урону по босах.`,
+          gems: morningGems, money: 0, claimed: false, future: false
+        });
+      }
+
+      if (state.bossState.dayKey !== todayKey) {
+        state.bossState.dayKey = todayKey;
+        state.bossState.attemptsLeft = 3;
+        state.bossState.totalDmg = 0;
+      }
+
+      function isWorldBossActive() {
+        const d = new Date().getDay();
+        return d === 2 || d === 3 || d === 4;
+      }
+
+      let offlineGain = 0;
+      if (state.initialized && state.lastSaveTime) {
+        const diffSec = Math.min(9000, Math.floor((Date.now() - state.lastSaveTime) / 1000));
+        if (diffSec > 120) {
+          const offMult = (1 + (state.extraPerks.offlineYield || 0) * 0.12) * (1 + (state.vipPass ? 0.15 : 0));
+          offlineGain = Math.floor(diffSec * (0.14 + state.mapIndex * 0.09) * offMult);
+          state.money += offlineGain;
+        }
+      }
+
+      let audioCtx = null, lastToneAt = 0;
+      function unlockAudio() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        } catch {}
+      }
+      function playTone(freq = 520, dur = 0.04, type = 'triangle', gainVal = 0.015) {
+        if (!state.soundEnabled) return;
+        const now = performance.now();
+        if (now - lastToneAt < 75) return;
+        lastToneAt = now;
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + dur);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(); osc.stop(audioCtx.currentTime + dur);
+        } catch {}
+      }
+
+      const fmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : Math.floor(n).toString();
+      const calcPrestigeMult = pCount => 1 + (0.03 * Math.max(0, Number(pCount) || 0)) / (1 + 0.02 * Math.max(0, Number(pCount) || 0));
+      const prestigeMult = () => calcPrestigeMult(state.prestiges);
+      const getClan = () => state.clanId ? state.clans.find(c => c.id === state.clanId) || null : null;
+      const getStyle = () => BUILD_STYLES.find(s => s.id === state.styleId) || BUILD_STYLES[2];
+      const getSkin = () => BALL_SKINS.find(s => s.id === state.skinId) || BALL_SKINS[0];
+      const hasAb = id => state.equipped.includes(id);
+      const skillLv = id => state.skillLevels[id] || 1;
+      const skillCopies = id => (state.inventory.find(x => x.id === id)?.count) || 0;
+      const skillCopiesReq = lv => Math.max(1, lv * 2);
+      const clanPerkCost = (lv, base = 60, step = 1.42) => Math.round(base * Math.pow(step, Math.max(0, lv - 1)));
+      const equippedSkillBonus = () => 1 + state.equipped.reduce((acc, id) => acc + (skillLv(id) - 1) * 0.16, 0);
+
+      const getPowerDmg = () => {
+        const clan = getClan(), st = getStyle();
+        const glassBane = hasAb('glass_bane') ? 1.3 : 1;
+        const shrap = hasAb('shrapnel_plus') ? 1.15 : 1;
+        const startScale = 1 + (state.extraPerks.startScale || 0) * 0.12;
+        const dmgBuff = Date.now() < (state.activeBuffs.dmgBoostUntil || 0) ? 1.5 : 1;
+        return (3.2 + state.powerLv * 2.6) * st.dmgMult * equippedSkillBonus() * (1 + (clan?.perks?.dmg || 0) * 0.08) * prestigeMult() * startScale * glassBane * shrap * dmgBuff;
+      };
+
+      function getSkillDamage(id) {
+        const ab = ABILITIES.find(a => a.id === id);
+        if (!ab) return getPowerDmg();
+        const lv = skillLv(id);
+        const lvScale = 1 + (lv - 1) * 0.42;
+        const shardPerk = 1 + (state.extraPerks.shardBonus || 0) * 0.07;
+        const dronePerk = (ab.kind === 'drone' || ab.kind === 'arc' || ab.kind === 'aura' || ab.kind === 'saw')
+          ? 1 + (state.extraPerks.droneDmg || 0) * 0.10 : 1;
+        const resonance = 1 + (state.extraPerks.luckyShard || 0) * 0.06;
+        return getPowerDmg() * (ab.power * 0.55) * lvScale * shardPerk * dronePerk * resonance;
+      }
+
+      const costPower = () => Math.floor(15 * Math.pow(1.26, state.powerLv - 1));
+      const costSpeed = () => Math.floor(25 * Math.pow(1.32, state.speedLv - 1));
+      const costMoney = () => Math.floor(30 * Math.pow(1.30, state.moneyLv - 1));
+      const costBalls = () => Math.floor(800 * Math.pow(3.4, state.ballsCount - 1));
+
+      const app = document.getElementById('app');
+      const canvas = document.getElementById('c');
+      const ctx = canvas.getContext('2d');
+      const drawer = document.getElementById('drawer');
+      const sheet = document.getElementById('sheet');
+      const toastEl = document.getElementById('toast');
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      let panes = [], aliveCount = 0, lastHitAt = performance.now(), activeBossFight = null;
+      let pendingClanDraft = { avatar: '🛡️', name: '', desc: '', joinMode: 'open' };
+      let saveTimer = null;
+
+      function snapshotPanesHp() {
+        if (!panes.length || activeBossFight) return;
+        state.panesSave = {
+          mapIndex: state.mapIndex,
+          count: panes.length,
+          hpRatios: panes.map(p =>
+            p.hp <= 0 ? 0 : Math.round(Math.max(0, Math.min(1, p.hp / Math.max(1, p.maxHp))) * 1000) / 1000
+          )
+        };
+      }
+
+      function saveNow(forceSnapshot = true) {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+        state.lastSaveTime = Date.now();
+        if (forceSnapshot) snapshotPanesHp();
+        try { localStorage.setItem(ACTIVE_KEY, JSON.stringify(state)); } catch {}
+      }
+
+      function scheduleSave(delayMs = 250) {
+        if (saveTimer) return;
+        saveTimer = setTimeout(() => saveNow(true), delayMs);
+      }
+
+      function save() { saveNow(true); }
+
+      function startBossFight(type) {
+        if (type === 'daily') {
+          if (state.bossState.attemptsLeft <= 0) return toast('Спроби на сьогодні вичерпано (3/3)');
+          const bossDef = WEEKLY_BOSSES[new Date().getDay()];
+          state.bossState.attemptsLeft--;
+          activeBossFight = {
+            type: 'daily', name: bossDef.name, shape: bossDef.shape,
+            hp: bossDef.hp, maxHp: bossDef.hp,
+            endAt: Date.now() + 60000, dmgDealt: 0, rewardGems: bossDef.rewardGems
+          };
+          buildMap(bossDef.shape, true);
+        } else {
+          if (!isWorldBossActive()) return toast('Світовий бос активний з вівторка по четвер');
+          activeBossFight = {
+            type: 'world', name: 'Світовий Титан Скла', shape: 'star',
+            hp: 1600000, maxHp: 1600000,
+            endAt: Date.now() + 60000, dmgDealt: 0, rewardGems: 0
+          };
+          buildMap('star', true);
+        }
+        drawer.classList.remove('open');
+        saveNow(false); updateHud();
+        toast(`Бій почався: ${activeBossFight.name} (60с)`);
+      }
+
+      function finishBossFight(victory) {
+        if (!activeBossFight) return;
+        const f = activeBossFight;
+        activeBossFight = null;
+        if (f.type === 'daily') {
+          state.bossState.totalDmg += f.dmgDealt;
+          const clan = getClan();
+          if (clan) {
+            const me = clan.members.find(m => m.name === state.nick);
+            if (me) { me.bossDmg = (me.bossDmg || 0) + f.dmgDealt; me.online = true; me.activity = 'На карті'; me.lastSeen = 'зараз'; }
+            else clan.members.push({ name: state.nick, role: 'Учасник', online: true, activity: 'На карті', lastSeen: 'зараз', money: state.money, balls: state.ballsCount, map: state.mapIndex, color: state.nickColor, bossDmg: f.dmgDealt });
+          }
+          if (victory) {
+            const gemReward = clan ? Math.round(f.rewardGems * 0.65) : Math.round(f.rewardGems * 0.45);
+            state.gems += gemReward;
+            toast(`Боса переможено! +${gemReward} 💎`);
+          } else {
+            toast(`Час вийшов! Урон збережено: ${fmt(f.dmgDealt)}`);
+          }
+        } else {
+          state.worldBoss.dmg += f.dmgDealt;
+          state.worldBoss.rank = Math.max(1, state.worldBoss.rank - Math.max(1, Math.floor(f.dmgDealt / 15000)));
+          state.worldBoss.claimable = true;
+          toast(`Світовий бій завершено! Урон: ${fmt(f.dmgDealt)}`);
+        }
+        buildMap(); saveNow(true); updateHud();
+      }
+
+      function openSkillInfo(skillId) {
+        const ab = ABILITIES.find(a => a.id === skillId);
+        if (!ab) return;
+        const lv = skillLv(ab.id), copies = skillCopies(ab.id), req = skillCopiesReq(lv), eq = hasAb(ab.id);
+        const dmgVal = getSkillDamage(ab.id);
+        sheet.innerHTML = `
+          <div class="sheet-head"><h2>${esc(ab.name)}</h2><button class="btn" id="x">✕</button></div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px">
+              <div style="display:flex;align-items:center;gap:10px">${ART_SVG[ab.id] || ''}<div><b>Рівень ${lv} · Урон: ${fmt(dmgVal)}</b><div style="font-size:11px;color:#94a3b8">${ab.cd > 0 ? `КД: ${ab.cd}с · цілей на шар: ${ab.targets}` : 'Постійна орбіта / аура шару'}</div></div></div>
+              <span class="badge-hot">Дублікати: ${copies}/${req}</span>
+            </div>
+            <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px">${esc(ab.desc)}</div>
+            <div class="grid-2">
+              <button class="btn primary" id="modalEqBtn">${eq ? 'Зняти зі слота' : 'Екіпірувати'}</button>
+              <button class="btn gem" id="modalUpBtn" ${copies < req ? 'disabled' : ''}>Підняти Рв. (${copies}/${req})</button>
+            </div>
+          </div>`;
+        drawer.classList.add('open');
+        sheet.querySelector('#x')?.addEventListener('click', () => openDrawer('inv'));
+        sheet.querySelector('#modalEqBtn')?.addEventListener('click', () => {
+          if (eq) state.equipped = state.equipped.filter(x => x !== ab.id);
+          else if (state.equipped.length < state.unlockedSlots) state.equipped.push(ab.id);
+          else return toast('Відкрий наступний слот');
+          saveNow(false); renderLoadoutBar(); openSkillInfo(ab.id);
+        });
+        sheet.querySelector('#modalUpBtn')?.addEventListener('click', () => {
+          const item = state.inventory.find(x => x.id === ab.id);
+          if (!item || item.count < req) return;
+          item.count -= req; state.skillLevels[ab.id] = lv + 1;
+          saveNow(false); renderLoadoutBar(); updateHud(); openSkillInfo(ab.id);
+          toast(`${ab.name} покращено до Рв.${lv + 1}`);
+        });
+      }
+
+      function autoEquipBestSkills() {
+        const owned = state.inventory
+          .map(it => {
+            const ab = ABILITIES.find(a => a.id === it.id);
+            if (!ab) return null;
+            return { id: ab.id, score: getSkillDamage(ab.id) + Math.min(2, it.count * 0.15) };
+          })
+          .filter(Boolean).sort((a, b) => b.score - a.score);
+        if (!owned.length) return toast('Немає навиків у арсеналі');
+        state.equipped = owned.slice(0, state.unlockedSlots).map(x => x.id);
+        saveNow(false); renderLoadoutBar(); toast('Обрано найсильніші перки'); openDrawer('inv');
+      }
+
+      function tryUnlockSlot(slotIdx) {
+        if (slotIdx < state.unlockedSlots) return;
+        if (slotIdx !== state.unlockedSlots) return toast('Спочатку відкрий попередній слот');
+        const rule = SLOT_UNLOCK_RULES[slotIdx];
+        if (!rule) return;
+        if (rule.type === 'gems') {
+          if (state.gems < rule.price) { toast(`Не вистачає ${rule.price} 💎`); openDrawer('shop'); return; }
+          state.gems -= rule.price; state.unlockedSlots++;
+          saveNow(false); renderLoadoutBar(); updateHud(); toast(`Слот ${state.unlockedSlots} відкрито`);
+        } else openRealSlotModal(rule.price);
+      }
+
+      function openRealSlotModal(priceUah) {
+        sheet.innerHTML = `
+          <div class="sheet-head"><h2>4-й слот перку · Донат</h2><button class="btn" id="x">✕</button></div>
+          <div class="offer-card">
+            <div class="row" style="margin-bottom:6px"><b>Постійний 4-й слот</b><span class="badge-hot">${priceUah} ₴</span></div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Дозволяє одночасно тримати 4 активні перки на правій панелі.</div>
+            <button class="btn ok" id="confirmRealSlotBtn" style="width:100%">Активувати 4-й слот · ${priceUah} ₴</button>
+          </div>`;
+        drawer.classList.add('open');
+        sheet.querySelector('#x')?.addEventListener('click', () => openDrawer('play'));
+        sheet.querySelector('#confirmRealSlotBtn')?.addEventListener('click', () => {
+          state.unlockedSlots = 4; saveNow(false); renderLoadoutBar(); updateHud(); toast('4-й слот відкрито'); openDrawer('inv');
+        });
+      }
+
+      function buyShopPack(packId) {
+        const pack = SHOP_PACKS.find(p => p.id === packId);
+        if (!pack) return;
+        if (pack.once && state.purchasedPacks.includes(pack.id)) return toast('Вже активовано');
+        sheet.innerHTML = `
+          <div class="sheet-head"><h2>Оплата · ${pack.priceUah} ₴</h2><button class="btn" id="x">✕</button></div>
+          <div class="offer-card">
+            <div style="font-weight:800;margin-bottom:4px">${esc(pack.title)}</div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">${esc(pack.desc)}.</div>
+            <div class="grid-2">
+              <button class="btn" id="cancelPackBtn">Скасувати</button>
+              <button class="btn ok" id="confirmPackBtn">Оплатити ${pack.priceUah} ₴</button>
+            </div>
+          </div>`;
+        drawer.classList.add('open');
+        sheet.querySelector('#x')?.addEventListener('click', () => openDrawer('shop'));
+        sheet.querySelector('#cancelPackBtn')?.addEventListener('click', () => openDrawer('shop'));
+        sheet.querySelector('#confirmPackBtn')?.addEventListener('click', () => {
+          if (pack.once) state.purchasedPacks.push(pack.id);
+          if (pack.id === 'starter_pack') {
+            state.gems += 300;
+            if (!state.ownedSkins.includes('neon')) state.ownedSkins.push('neon');
+            state.skinId = 'neon';
+            const pick = ABILITIES[Math.floor(Math.random() * ABILITIES.length)];
+            const ex = state.inventory.find(x => x.id === pick.id);
+            if (ex) ex.count++; else state.inventory.push({ id: pick.id, count: 1 });
+          } else if (pack.id === 'gem_pack_1') state.gems += 450;
+          else if (pack.id === 'gem_pack_2') { state.gems += 1200; const c = getClan(); if (c) c.gemsPool += 150; }
+          else if (pack.id === 'vip_pass') { state.vipPass = true; state.gems += 200; }
+          saveNow(false); updateHud(); toast(`${pack.title} активовано!`); openDrawer('shop');
+        });
+      }
+
+      let W = 640, H = 480, DPR = 1, shake = 0;
+      let shards = [], balls = [], guestBalls = [], beams = [], pulses = [], texts = [], coopBots = [];
+      let bgStars = [], bgDust = [];
+      let chestOpening = false, chestPop = false, openingCaseDef = null, combo = 1, lastHit = 0, lastOrbTick = 0, lastCoinPull = 0, currentInfo = getMapInfo(1);
+
+      function initBackgroundParticles() {
+        bgStars = Array.from({ length: 44 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 1.4, a: 0.2 + Math.random() * 0.7, s: 0.001 + Math.random() * 0.0025 }));
+        bgDust = Array.from({ length: 22 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2, vy: 0.15 + Math.random() * 0.3, vx: (Math.random() - 0.5) * 0.2, a: 0.15 + Math.random() * 0.35 }));
+      }
+
+      function drawAnimatedBackground(now) {
+        const bgId = currentInfo.isChaos ? 'chaos' : state.bgId;
+        const theme = BACKGROUNDS.find(b => b.id === bgId) || BACKGROUNDS[0];
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, theme.bg[0]); grad.addColorStop(1, theme.bg[1]);
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+        if (bgId === 'space') {
+          for (const st of bgStars) { ctx.globalAlpha = 0.2 + 0.6 * Math.abs(Math.sin(now * st.s + st.x)); ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill(); }
+          ctx.globalAlpha = 1;
+        } else if (bgId === 'grid') {
+          ctx.strokeStyle = 'rgba(139,92,246,0.12)'; ctx.lineWidth = 1;
+          const step = 36, offset = (now * 0.015) % step;
+          for (let x = 0; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+          for (let y = offset; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        } else if (bgId === 'aurora') {
+          const ag = ctx.createLinearGradient(0, 0, W, H * 0.7);
+          const wave = Math.sin(now * 0.0005) * 0.15;
+          ag.addColorStop(0, 'rgba(16,185,129,0)');
+          ag.addColorStop(Math.max(0.05, 0.4 + wave), 'rgba(34,211,238,0.09)');
+          ag.addColorStop(Math.min(0.95, 0.6 + wave), 'rgba(16,185,129,0.08)');
+          ag.addColorStop(1, 'rgba(16,185,129,0)');
+          ctx.fillStyle = ag; ctx.fillRect(0, 0, W, H);
+        } else if (bgId === 'gold') {
+          for (const d of bgDust) { d.y -= d.vy; d.x += d.vx; if (d.y < -5) { d.y = H + 5; d.x = Math.random() * W; } ctx.globalAlpha = d.a; ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill(); }
+          ctx.globalAlpha = 1;
+        } else if (bgId === 'chaos') {
+          const pulse = 0.06 + Math.sin(now * 0.003) * 0.04;
+          const cg = ctx.createRadialGradient(W / 2, H * 0.4, 20, W / 2, H * 0.4, W * 0.8);
+          cg.addColorStop(0, `rgba(244,63,94,${pulse})`); cg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      function paneHpForMap(mapIdx) {
+        return Math.round(7 * Math.pow(1.16, Math.min(mapIdx, 160) - 1) * (mapIdx % 10 === 0 ? 1.25 : 1));
+      }
+
+      function inShape(shape, nx, ny) {
+        if (shape === 'diamond') return Math.abs(nx) + Math.abs(ny) <= 1.05;
+        if (shape === 'star') { const ang = Math.atan2(ny, nx), r = Math.hypot(nx, ny); return r <= (0.55 + 0.45 * Math.cos(ang * 5)) * 1.12; }
+        if (shape === 'heart') { const x = nx * 1.25, y = -ny * 1.25 + 0.25; return Math.pow(x * x + y * y - 1, 3) - x * x * Math.pow(y, 3) <= 0.12; }
+        if (shape === 'car') return (Math.abs(nx) <= 1.05 && ny >= 0.05 && ny <= 0.72) || (Math.abs(nx) <= 0.55 && ny >= -0.58 && ny <= 0.1);
+        if (shape === 'castle') return (Math.abs(nx) <= 0.95 && ny >= -0.35 && ny <= 0.9) || ((Math.abs(nx) <= 0.28 || Math.abs(Math.abs(nx) - 0.8) <= 0.18) && ny >= -0.95 && ny <= -0.3);
+        return Math.abs(ny - Math.sin(nx * Math.PI * 2.2) * 0.45) <= 0.52 && Math.abs(nx) <= 1.05;
+      }
+
+      function buildMap(forcedShape = null, isBoss = false) {
+        const rect = app.getBoundingClientRect();
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(320, Math.floor(rect.width || 640));
+        H = Math.max(360, Math.floor(rect.height || 480));
+        canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        initBackgroundParticles();
+
+        currentInfo = getMapInfo(state.mapIndex);
+        const shape = forcedShape || currentInfo.shape;
+        const minPanes = isBoss ? 680 : (600 + Math.min(400, (state.mapIndex - 1) * 12));
+        const cols = 32, rows = 28;
+        const padX = Math.max(54, Math.min(72, W * 0.095));
+        const usableW = W - padX * 2, gap = 1.5;
+        const pw = (usableW - gap * (cols - 1)) / cols;
+        const topArea = H * 0.17, botArea = H * 0.67;
+        const ph = Math.max(5, Math.min(13, (botArea - topArea) / rows - gap));
+        const maxHp = isBoss ? Math.round((activeBossFight?.maxHp || 500000) / minPanes) : paneHpForMap(state.mapIndex);
+
+        const candidates = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const nx = (c / (cols - 1)) * 2 - 1, ny = (r / (rows - 1)) * 2 - 1;
+            candidates.push({ r, c, nx, ny, maskOk: inShape(shape, nx, ny), score: Math.hypot(nx, ny) });
+          }
+        }
+        const chosen = candidates.filter(x => x.maskOk);
+        if (chosen.length < minPanes) {
+          for (const item of candidates.filter(x => !x.maskOk).sort((a, b) => a.score - b.score)) {
+            chosen.push(item); if (chosen.length >= minPanes) break;
+          }
+        }
+
+        const saved = (!isBoss && state.panesSave && state.panesSave.mapIndex === state.mapIndex && Array.isArray(state.panesSave.hpRatios))
+          ? state.panesSave.hpRatios
+          : null;
+        const exactMatch = saved && saved.length === chosen.length;
+
+        aliveCount = 0;
+        panes = chosen.map((cell, i) => {
+          const kind = isBoss ? 'armor' : ((currentInfo.isChaos && i % 19 === 0) ? 'armor' : ((cell.r + cell.c) % 13 === 0 ? 'gold' : ((cell.r * cell.c) % 11 === 0 ? 'prism' : 'normal')));
+          const hpMult = isBoss ? 1.4 : (kind === 'armor' ? 1.8 : kind === 'prism' ? 1.25 : 1);
+          const hue = isBoss ? 345 : ((currentInfo.theme.hue + cell.r * 5 + cell.c * 3) % 360);
+          const fullHp = Math.round(maxHp * hpMult);
+          let hp = fullHp;
+          if (saved) {
+            const idx = exactMatch ? i : Math.min(saved.length - 1, Math.floor((i / Math.max(1, chosen.length)) * saved.length));
+            const ratio = Math.max(0, Math.min(1, Number(saved[idx]) || 0));
+            hp = ratio <= 0 ? 0 : Math.max(1, Math.round(fullHp * ratio));
+          }
+          if (hp > 0) aliveCount++;
+          return {
+            baseX: padX + cell.c * (pw + gap), baseY: topArea + cell.r * (ph + gap),
+            x: padX + cell.c * (pw + gap), y: topArea + cell.r * (ph + gap), w: pw, h: ph,
+            hp, maxHp: fullHp, kind,
+            color: kind === 'gold' ? 'rgba(202,138,4,0.28)' : kind === 'armor' ? 'rgba(244,63,94,0.34)' : `hsla(${hue},42%,28%,0.42)`,
+            edge: kind === 'gold' ? '#eab308' : kind === 'armor' ? '#fb7185' : `hsla(${hue},58%,65%,0.72)`
+          };
+        });
+
+        const clan = getClan();
+        coopBots = (clan && state.coopRoom.active)
+          ? Array.from({ length: Math.min(5, Math.max(1, state.coopRoom.playersCount - 1)) }, (_, i) => ({ x: W * (0.26 + (i % 4) * 0.14), y: H * 0.56, vx: (i % 2 ? 1 : -1) * 1.4, vy: -1.5, r: 4.5, color: '#94a3b8' }))
+          : [];
+      }
+
+      function syncBalls() {
+        const baseSpd = 1.75;
+        while (balls.length < state.ballsCount) {
+          const ang = -Math.PI * (0.28 + Math.random() * 0.44);
+          balls.push({ x: W * (0.32 + Math.random() * 0.36), y: H * 0.58, vx: Math.cos(ang) * baseSpd, vy: Math.sin(ang) * baseSpd, r: 5.2, trail: [], surgeBoost: 0 });
+        }
+        if (balls.length > state.ballsCount) balls.length = state.ballsCount;
+        syncGuestBalls();
+      }
+
+      function syncGuestBalls() {
+        const g = state.guestMember;
+        document.getElementById('guestBanner').classList.toggle('show', !!g);
+        if (!g) { guestBalls = []; return; }
+        const effBalls = Math.max(1, Math.min(g.balls || 2, Math.min(state.ballsCount + 1, 4)));
+        document.getElementById('guestLabel').textContent = `${g.name} · ${effBalls} кулі`;
+        guestBalls = Array.from({ length: effBalls }, (_, i) => ({ x: W * (0.28 + (i % 4) * 0.14), y: H * 0.55, vx: (i % 2 ? 1 : -1) * 1.4, vy: -1.5, r: 4.4, color: g.color || '#94a3b8' }));
+      }
+
+      function spawnShards(x, y, color, count = 3) {
+        if (shards.length > 140) return;
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2, sp = 1.1 + Math.random() * 2.0;
+          shards.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.16, life: 1, color });
+        }
+      }
+
+      function damagePane(p, dmg, isCrit = false, labelPrefix = '') {
+        if (!p || p.hp <= 0) return;
+        lastHitAt = performance.now();
+        const critChance = (hasAb('drone_cryo') ? 0.22 : 0.06) + (state.extraPerks.pierceChance || 0) * 0.006;
+        const crit = isCrit || Math.random() < critChance;
+        const bossMult = activeBossFight ? (1 + (state.extraPerks.bossHunter || 0) * 0.14) : 1;
+        const actualDmg = dmg * (crit ? 1.5 + (state.extraPerks.critDmg || 0) * 0.08 : 1) * bossMult;
+        p.hp -= actualDmg;
+        if (activeBossFight) {
+          activeBossFight.dmgDealt += actualDmg;
+          activeBossFight.hp = Math.max(0, activeBossFight.hp - actualDmg);
+        }
+
+        const now = performance.now();
+        combo = now - lastHit < 1600 + (state.extraPerks.comboHold || 0) * 140 ? Math.min(20, combo + 1) : 1;
+        lastHit = now;
+
+        if (texts.length < 28 && (crit || labelPrefix)) {
+          texts.push({ x: p.x + p.w / 2, y: p.y, text: `${labelPrefix}-${fmt(actualDmg)}${crit ? '!' : ''}`, color: labelPrefix ? '#67e8f9' : '#fde047', life: 1 });
+        }
+
+        if (p.hp <= 0) {
+          aliveCount = Math.max(0, aliveCount - 1);
+          state.panesShattered++;
+          const clan = getClan(), st = getStyle();
+          const kindMult = p.kind === 'gold' ? 2.1 : p.kind === 'prism' ? 1.45 : 1;
+          const vipMult = state.vipPass ? 1.15 : 1;
+          const goldMult = (1 + (state.moneyLv - 1) * 0.22) * st.goldMult * kindMult * vipMult * (1 + (clan?.perks?.money || 0) * 0.1) * prestigeMult() * (Date.now() < state.activeBuffs.goldUntil ? 2.0 : 1);
+          const reward = (0.45 + state.mapIndex * 0.28) * goldMult * (1 + combo * 0.008);
+          state.money += reward;
+          if (p.kind === 'gold' || p.kind === 'armor') shake = Math.min(4.0, shake + 2.0);
+          if (clan && state.coopRoom.active) state.coopRoom.sharedCoins += reward * 0.15;
+          spawnShards(p.x + p.w / 2, p.y + p.h / 2, p.edge, 3);
+          playTone(540 + Math.min(280, combo * 8), 0.028, 'triangle', 0.012);
+          const gemChance = (state.vipPass ? 0.015 : 0.01) + (state.extraPerks.gemDrop || 0) * 0.0025;
+          if (p.kind === 'prism' || Math.random() < gemChance) state.gems += 1;
+
+          if (aliveCount === 0) {
+            state.panesSave = null;
+            if (activeBossFight) finishBossFight(true);
+            else {
+              state.mapsCleared++;
+              const bonusGem = Math.round((currentInfo.isChaos ? 24 : (currentInfo.localMap % 10 === 0 ? 18 : 7)) * vipMult);
+              state.mapIndex++;
+              state.gems += bonusGem;
+              toast(`${getMapInfo(state.mapIndex).label} · +${bonusGem} 💎`);
+              buildMap(); syncGuestBalls(); saveNow(false);
+            }
+          } else {
+            scheduleSave(250);
+          }
+        } else {
+          scheduleSave(650);
+        }
+      }
+
+      function useAbility(id) {
+        unlockAudio();
+        const ab = ABILITIES.find(a => a.id === id);
+        if (!ab || ab.cd <= 0) return;
+        const now = Date.now();
+        if ((state.cd[id] || 0) > now) return toast('Перезарядка');
+        const cdr = 1 - Math.min(0.45, (state.extraPerks.cdr || 0) * 0.015);
+        state.cd[id] = now + ab.cd * 1000 * cdr;
+        const skillDmg = getSkillDamage(id);
+
+        if (id === 'echo_shield') state.activeBuffs.shieldUntil = now + 9000;
+        if (id === 'gold_rush') state.activeBuffs.goldUntil = now + 10000;
+        if (id === 'chrono_slow') state.activeBuffs.chronoUntil = now + 10000;
+        if (id === 'prism_beam' || id === 'over_prism') state.activeBuffs.prismUntil = now + 7000;
+        if (id === 'volt_surge' || id === 'shatter_burst' || id === 'shock_nova') balls.forEach(b => { b.surgeBoost = 1.65; });
+
+        let totalHitDmg = 0;
+        balls.forEach(b => {
+          pulses.push({ x: b.x, y: b.y, r: 10, maxR: ab.radius, color: ab.color, life: 1 });
+          const near = panes
+            .filter(p => p.hp > 0)
+            .sort((a, c) => Math.hypot(a.x + a.w / 2 - b.x, a.y + a.h / 2 - b.y) - Math.hypot(c.x + c.w / 2 - b.x, c.y + c.h / 2 - b.y))
+            .slice(0, ab.targets);
+          near.forEach(p => {
+            beams.push({ x1: b.x, y1: b.y, x2: p.x + p.w / 2, y2: p.y + p.h / 2, color: ab.color, life: 0.9 });
+            damagePane(p, skillDmg, true, '⚡');
+            totalHitDmg += skillDmg;
+          });
+        });
+        shake = 3.2; saveNow(true); renderLoadoutBar(); updateHud();
+        toast(`${ab.name} Рв.${skillLv(id)} · ${fmt(totalHitDmg)} урону`);
+      }
+
+      function renderLoadoutBar() {
+        const bar = document.getElementById('loadoutBar'), now = Date.now();
+        let html = '';
+        for (let i = 0; i < 4; i++) {
+          if (i >= state.unlockedSlots) {
+            const rule = SLOT_UNLOCK_RULES[i];
+            html += `<div class="slot-wrap"><button class="load-btn locked" data-unlock-slot="${i}"><span style="font-size:13px">🔒</span><span class="slot-badge">${rule ? esc(rule.label) : ''}</span></button></div>`;
+            continue;
+          }
+          const id = state.equipped[i];
+          const ab = id ? ABILITIES.find(a => a.id === id) : null;
+          if (!ab) {
+            html += `<div class="slot-wrap"><button class="load-btn empty" data-pick-slot="${i}"><span style="font-size:16px;color:#94a3b8">+</span><span class="slot-badge">Пусто</span></button></div>`;
+          } else {
+            const rem = ab.cd > 0 ? Math.max(0, Math.ceil(((state.cd[ab.id] || 0) - now) / 1000)) : 0;
+            const isBuffed = (ab.id === 'gold_rush' && now < state.activeBuffs.goldUntil) ||
+              (ab.id === 'echo_shield' && now < state.activeBuffs.shieldUntil) ||
+              (ab.id === 'chrono_slow' && now < state.activeBuffs.chronoUntil) ||
+              (ab.id === 'over_prism' && now < state.activeBuffs.prismUntil);
+            html += `<div class="slot-wrap">
+              <button class="load-btn active-slot ${isBuffed ? 'buffed' : ''}" data-use="${ab.id}">${ART_SVG[ab.id] || ''}<span class="slot-badge">${esc(ab.name)}</span>${rem ? `<div class="load-cd">${rem}с</div>` : ''}</button>
+              <button class="mini-info" data-sk-info="${ab.id}">Рв.${skillLv(ab.id)} · ${fmt(getSkillDamage(ab.id))}</button>
+            </div>`;
+          }
+        }
+        bar.innerHTML = html;
+        bar.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => useAbility(b.dataset.use)));
+        bar.querySelectorAll('[data-pick-slot]').forEach(b => b.addEventListener('click', () => openDrawer('inv')));
+        bar.querySelectorAll('[data-unlock-slot]').forEach(b => b.addEventListener('click', () => tryUnlockSlot(Number(b.dataset.unlockSlot))));
+        bar.querySelectorAll('[data-sk-info]').forEach(b => b.addEventListener('click', () => openSkillInfo(b.dataset.skInfo)));
+      }
+
+      function updateHud() {
+        const st = getStyle();
+        const subEl = document.getElementById('topMapSub');
+        subEl.textContent = `${currentInfo.label} · x${prestigeMult().toFixed(2)} · ${st.name}${state.vipPass ? ' · VIP' : ''}`;
+        subEl.className = 'profile-sub' + (currentInfo.isChaos ? ' chaos' : '');
+        const nickEl = document.getElementById('topNick');
+        nickEl.textContent = state.nick;
+        nickEl.style.color = state.nickColor || '#e2e8f0';
+        const tagEl = document.getElementById('topTitleTag');
+        if (state.titleTag) { tagEl.textContent = state.titleTag; tagEl.style.display = 'inline-block'; } else { tagEl.style.display = 'none'; }
+        document.getElementById('topAvatar').innerHTML = state.photoUrl ? `<img src="${esc(state.photoUrl)}" alt="аватар">` : esc(state.avatar);
+        document.getElementById('moneyVal').textContent = fmt(state.money);
+        document.getElementById('dpsVal').textContent = `Сила ${fmt(getPowerDmg())}`;
+        document.getElementById('gemsVal').textContent = fmt(state.gems);
+        document.getElementById('coopBadge').textContent = state.vipPass ? 'VIP · Крамниця' : 'Крамниця';
+        const unreadMail = state.mail.some(m => !m.claimed && !m.future);
+        document.getElementById('mailDot').style.display = unreadMail ? 'block' : 'none';
+
+        const bHud = document.getElementById('bossHud');
+        if (activeBossFight) {
+          bHud.classList.add('show');
+          const left = Math.max(0, Math.ceil((activeBossFight.endAt - Date.now()) / 1000));
+          const pct = Math.max(0, Math.min(100, (activeBossFight.hp / activeBossFight.maxHp) * 100));
+          document.getElementById('bossHudTitle').textContent = activeBossFight.name;
+          document.getElementById('bossHudBar').style.width = pct + '%';
+          document.getElementById('bossHudMeta').textContent = `${left}с · Урон: ${fmt(activeBossFight.dmgDealt)} · HP: ${fmt(activeBossFight.hp)}`;
+        } else {
+          bHud.classList.remove('show');
+        }
+
+        const setUpg = (id, lv, cost, maxTxt, isMax = false) => {
+          const el = document.getElementById(id);
+          el.className = 'upg ' + (!isMax && state.money >= cost ? 'can' : 'lock');
+          el.querySelector('small').textContent = maxTxt || `Рв.${lv}`;
+          el.querySelector('span').textContent = isMax ? 'МАКС' : fmt(cost);
+        };
+        setUpg('upgPower', state.powerLv, costPower());
+        setUpg('upgSpeed', state.speedLv, costSpeed());
+        setUpg('upgMoney', state.moneyLv, costMoney());
+        setUpg('upgBalls', state.ballsCount, costBalls(), `${state.ballsCount}/12`, state.ballsCount >= 12);
+      }
+
+      function openChest(tier) {
+        if (chestOpening) return;
+        const def = CASE_DEFS.find(c => c.id === tier) || CASE_DEFS[0];
+        if (state.gems < def.cost) { toast('Не вистачає 💎 — відкриваю крамницю'); openDrawer('shop'); return; }
+        state.gems -= def.cost; state.chestsOpened++; chestOpening = true; openingCaseDef = def;
+        saveNow(false); updateHud(); openDrawer('chest');
+        setTimeout(() => {
+          const drops = [];
+          for (let i = 0; i < def.rolls; i++) {
+            const pick = ABILITIES[Math.floor(Math.random() * ABILITIES.length)];
+            const ex = state.inventory.find(x => x.id === pick.id);
+            if (ex) ex.count++; else state.inventory.push({ id: pick.id, count: 1 });
+            drops.push(pick);
+          }
+          state.lastChestDrops = drops; chestOpening = false; openingCaseDef = null; chestPop = true;
+          playTone(760, 0.14, 'triangle', 0.03);
+          saveNow(false); updateHud();
+          if (drawer.classList.contains('open')) openDrawer('chest');
+          setTimeout(() => { chestPop = false; }, 420);
+        }, 720);
+      }
+
+      function openRebirthConfirm() {
+        if (state.mapIndex < MIN_REBIRTH_MAP) return toast(`Рестарт доступний з ${MIN_REBIRTH_MAP}-ї карти`);
+        const curMult = prestigeMult(), nextMult = calcPrestigeMult(state.prestiges + 1);
+        sheet.innerHTML = `
+          <div class="sheet-head"><h2>Підтвердження рестарту</h2><button class="btn" id="x">✕</button></div>
+          <div class="card">
+            <div style="font-weight:800;margin-bottom:6px;color:#fda4af">Ти точно хочеш почати заново?</div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Множник: <b style="color:#fde047">x${curMult.toFixed(2)} → x${nextMult.toFixed(2)}</b>. Скидаються карта, рівні, гроші. Зберігаються клан, 💎, арсенал, скіни, VIP.</div>
+            <div class="grid-2"><button class="btn primary" id="cancelRebirthBtn">Скасувати</button><button class="btn chaos" id="confirmRebirthBtn">Так, скинути</button></div>
+          </div>`;
+        drawer.classList.add('open');
+        sheet.querySelector('#x')?.addEventListener('click', () => openDrawer('perks'));
+        sheet.querySelector('#cancelRebirthBtn')?.addEventListener('click', () => openDrawer('perks'));
+        sheet.querySelector('#confirmRebirthBtn')?.addEventListener('click', () => {
+          activeBossFight = null; state.panesSave = null;
+          state.prestiges += 1; state.mapIndex = 1;
+          state.powerLv = 1; state.speedLv = 1; state.moneyLv = 1; state.ballsCount = 1; state.trailLv = 1;
+          state.money = 0;
+          balls = [];
+          buildMap(); syncBalls(); renderLoadoutBar(); saveNow(false); updateHud();
+          toast(`Рестарт виконано · x${prestigeMult().toFixed(2)}`); openDrawer('play');
+        });
+      }
+
+      function renderClanCreateWizard() {
+        const d = pendingClanDraft;
+        return `
+          <div class="sheet-head"><h2>Створення клану</h2><button class="btn" id="backClanListBtn">← Назад</button></div>
+          <div class="card">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">1. Аватарка клану</div>
+            <div class="av-grid">${AVATARS.map(a => `<button class="av-opt ${d.avatar === a ? 'active' : ''}" data-cd-av="${a}">${a}</button>`).join('')}</div>
+          </div>
+          <div class="card">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">2. Назва клану (унікальна, без цензури)</div>
+            <input type="text" id="cdName" maxlength="22" placeholder="Назва клану..." value="${esc(d.name)}">
+          </div>
+          <div class="card">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">3. Про клан</div>
+            <textarea id="cdDesc" rows="2" maxlength="120" placeholder="Короткий опис клану...">${esc(d.desc)}</textarea>
+          </div>
+          <div class="card">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">4. Тип вступу</div>
+            <div class="grid-2">
+              <button class="btn ${d.joinMode === 'open' ? 'primary' : ''}" data-cd-mode="open">Загальнодоступний</button>
+              <button class="btn ${d.joinMode === 'approval' ? 'primary' : ''}" data-cd-mode="approval">Підтвердження вступу</button>
+            </div>
+          </div>
+          <button class="btn gem" id="payCreateClanBtn" style="width:100%">Створити та оплатити · 300 💎</button>`;
+      }
+
+      function getClanMembersWithSelf(clan) {
+        const list = [...(clan.members || [])];
+        const selfIdx = list.findIndex(m => m.name === state.nick);
+        const selfEntry = {
+          name: state.nick,
+          role: selfIdx >= 0 ? (list[selfIdx].role || 'Учасник') : 'Учасник',
+          online: true,
+          activity: activeBossFight ? 'У бою' : 'На карті',
+          lastSeen: 'зараз',
+          money: state.money, balls: state.ballsCount, map: state.mapIndex,
+          color: state.nickColor, bossDmg: selfIdx >= 0 ? (list[selfIdx].bossDmg || 0) : 0
+        };
+        if (selfIdx >= 0) list[selfIdx] = { ...list[selfIdx], ...selfEntry };
+        else list.push(selfEntry);
+        return list;
+      }
+
+      function renderClanDrawer() {
+        const myClan = getClan();
+        if (!myClan) {
+          if (state.clanSubTab === 'create') return renderClanCreateWizard();
+          return `
+            <div class="sheet-head"><h2>Клани</h2><button class="btn" id="x">✕</button></div>
+            <div class="card row">
+              <div><b>Створити власний клан</b><div style="font-size:11px;color:#94a3b8">Аватарка, назва, опис, тип вступу · 300 💎</div></div>
+              <button class="btn gem" id="openCreateClanBtn">Створити клан</button>
+            </div>
+            <div class="card">
+              <div style="font-weight:800;margin-bottom:6px">Доступні клани</div>
+              ${state.clans.map(c => {
+                const onlineCnt = (c.members || []).filter(m => m.online).length;
+                return `<div class="member-row">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:6px">
+                      <span class="status-dot ${onlineCnt > 0 ? 'on' : 'off'}"></span>
+                      <b>${esc(c.avatar || '🛡️')} ${esc(c.name)}</b>
+                      <span class="tag-role">${c.joinMode === 'approval' ? 'Підтвердження' : 'Відкритий'}</span>
+                    </div>
+                    <div style="font-size:11px;color:#94a3b8">${esc(c.desc || '')} · Онлайн: ${onlineCnt}/${c.members.length} (ліміт ${c.cap || 50})</div>
+                  </div>
+                  <button class="btn primary" data-join-clan="${c.id}">${c.joinMode === 'approval' ? 'Запит' : 'Вступити'}</button>
+                </div>`;
+              }).join('')}
+            </div>`;
+        }
+
+        const sub = state.clanSubTab || 'overview';
+        const hpPct = Math.max(0, Math.min(100, (myClan.bossHp / myClan.bossMaxHp) * 100));
+        const p = myClan.perks || {};
+        const moneyLv = p.money || 1, dmgLv = p.dmg || 1, speedLv = p.speed || 1;
+        const capLv = Math.max(0, Math.round(((myClan.cap || 50) - 50) / 10));
+        const cMoney = clanPerkCost(moneyLv, 60, 1.42), cDmg = clanPerkCost(dmgLv, 75, 1.45), cSpeed = clanPerkCost(speedLv, 70, 1.4), cCap = clanPerkCost(capLv + 1, 50, 1.5);
+        const members = getClanMembersWithSelf(myClan);
+        const onlineCount = members.filter(m => m.online).length;
+
+        let body = '';
+        if (sub === 'overview') {
+          body = `
+            <div class="card">
+              <div class="row" style="margin-bottom:6px"><b>Бос клану</b><span style="font-size:12px;color:#cbd5e1">${fmt(myClan.bossHp)} / ${fmt(myClan.bossMaxHp)}</span></div>
+              <div class="bar" style="margin-bottom:8px"><i style="width:${hpPct}%"></i></div>
+              <div class="row"><span style="font-size:11.5px;color:#94a3b8">Нагорода: +120 💎</span><button class="btn gold" id="hitClanBossBtn">Бити</button></div>
+            </div>
+            <div class="card">
+              <div class="row" style="margin-bottom:6px"><b>Скарбниця клану</b><span style="color:#67e8f9;font-weight:800">${fmt(myClan.gemsPool)} 💎</span></div>
+              <div class="row"><span style="font-size:11.5px;color:#94a3b8">Поповнення фонду клану</span><button class="btn gem" id="donateGemsBtn">Вкласти 20 💎</button></div>
+            </div>
+            <div class="card">
+              <div style="font-weight:800;margin-bottom:6px">Покращення клану (💎)</div>
+              <div class="perk-card"><div><b>Гроші · Рв.${moneyLv}</b><div class="perk-meta">+${(moneyLv - 1) * 10}% → +${moneyLv * 10}%</div></div><button class="btn gold" data-cperk="money" ${myClan.gemsPool < cMoney ? 'disabled' : ''}>${cMoney} 💎</button></div>
+              <div class="perk-card"><div><b>Урон · Рв.${dmgLv}</b><div class="perk-meta">+${(dmgLv - 1) * 8}% → +${dmgLv * 8}%</div></div><button class="btn gold" data-cperk="dmg" ${myClan.gemsPool < cDmg ? 'disabled' : ''}>${cDmg} 💎</button></div>
+              <div class="perk-card"><div><b>Швидкість · Рв.${speedLv}</b><div class="perk-meta">+${(speedLv - 1) * 4}% → +${speedLv * 4}%</div></div><button class="btn gold" data-cperk="speed" ${myClan.gemsPool < cSpeed ? 'disabled' : ''}>${cSpeed} 💎</button></div>
+              <div class="perk-card"><div><b>Місця · ${members.length}/${myClan.cap || 50}</b><div class="perk-meta">+10 місць</div></div><button class="btn primary" id="buyClanCapBtn" ${myClan.gemsPool < cCap ? 'disabled' : ''}>${cCap} 💎</button></div>
+            </div>`;
+        } else if (sub === 'coop') {
+          const r = state.coopRoom;
+          body = `
+            <div class="card">
+              <div class="row" style="margin-bottom:8px">
+                <div><b>Режим «Разом»</b><div style="font-size:11px;color:#94a3b8">Кімната ${esc(r.code)} · ${r.playersCount}/${r.maxPlayers}</div></div>
+                <button class="btn ${r.active ? 'ok' : 'primary'}" id="toggleCoopBtn">${r.active ? 'Увімкнено' : 'Увійти'}</button>
+              </div>
+              <div class="row"><button class="btn" id="addBotBtn">+ Союзник</button><button class="btn gold" id="claimCoopBtn">Забрати ${fmt(r.sharedCoins)}</button></div>
+            </div>
+            <div class="card"><div class="grid-2">${COOP_ACHIEVEMENTS.map(a => {
+              const cur = a.id === 'shatter_500' ? state.panesShattered : a.id === 'maps_10' ? state.mapsCleared : a.id === 'chests_15' ? state.chestsOpened : r.sharedCoins;
+              const done = cur >= a.goal, claimed = r.claimedAch.includes(a.id);
+              return `<button class="btn ${claimed ? 'ok' : 'gem'}" data-ach="${a.id}" ${!done || claimed ? 'disabled' : ''}>${a.title} +${a.rewardGems} 💎</button>`;
+            }).join('')}</div></div>`;
+        } else if (sub === 'members') {
+          const filtered = state.clanOnlyOnline ? members.filter(m => m.online) : members;
+          const sorted = filtered.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.bossDmg || 0) - (a.bossDmg || 0));
+          body = `
+            <div class="card">
+              <div class="row" style="margin-bottom:8px">
+                <b>Гравці клану (${members.length}/${myClan.cap || 50})</b>
+                <button class="btn ${state.clanOnlyOnline ? 'ok' : ''}" id="toggleClanOnlineBtn" style="padding:4px 9px;font-size:10.5px">${state.clanOnlyOnline ? '● Тільки онлайн' : 'Усі гравці'}</button>
+              </div>
+              ${sorted.map((m, i) => {
+                const syncMap = Math.min(m.map || 1, state.mapIndex + 2);
+                const isMe = m.name === state.nick;
+                return `<div class="member-row">
+                  <div class="member-left">
+                    <span class="status-dot ${m.online ? 'on' : 'off'}"></span>
+                    <div>
+                      <b>#${i + 1} <span style="color:${esc(m.color || '#e2e8f0')}">${esc(m.name)}</span></b>
+                      ${m.role ? `<span class="tag-role">${esc(m.role)}</span>` : ''}
+                      <div style="font-size:11px;color:#94a3b8">
+                        ${m.online ? `Онлайн · ${esc(m.activity || 'На карті')}` : `Офлайн · ${esc(m.lastSeen || 'нещодавно')}`} · Урон: <b style="color:#fda4af">${fmt(m.bossDmg || 0)}</b> · Карта ${m.map} (до ${syncMap})
+                      </div>
+                    </div>
+                  </div>
+                  ${isMe ? '<span style="font-size:10.5px;color:#67e8f9;font-weight:700">Ви</span>' : `<button class="btn primary" data-visit="${esc(m.name)}">В гості</button>`}
+                </div>`;
+              }).join('')}
+            </div>`;
+        } else {
+          body = renderChatHtml('clan');
+        }
+
+        return `
+          <div class="sheet-head"><h2>Клан</h2><button class="btn" id="x">✕</button></div>
+          <div class="clan-hero">
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="clan-badge">${esc(myClan.avatar || '🛡️')}</div>
+              <div>
+                <div style="font-weight:800;font-size:15px">${esc(myClan.name)}</div>
+                <div style="font-size:11px;color:#94a3b8">${esc(myClan.desc || '')} · <span style="color:#34d399;font-weight:700">● ${onlineCount} онлайн</span></div>
+              </div>
+            </div>
+            <button class="btn chaos" id="leaveClanBtn">Вийти</button>
+          </div>
+          <div class="clan-tabs">
+            <button class="clan-tab ${sub === 'overview' ? 'active' : ''}" data-ctab="overview">Огляд</button>
+            <button class="clan-tab ${sub === 'coop' ? 'active' : ''}" data-ctab="coop">Разом</button>
+            <button class="clan-tab ${sub === 'members' ? 'active' : ''}" data-ctab="members">Гравці (${onlineCount})</button>
+            <button class="clan-tab ${sub === 'chat' ? 'active' : ''}" data-ctab="chat">Чат</button>
+          </div>
+          ${body}`;
+      }
+
+      function renderChatHtml(channel) {
+        const msgs = channel === 'global' ? state.chat.global : channel === 'clan' ? state.chat.clan : (state.chat.dm[state.chat.activeDm] || []);
+        const dmPicker = channel === 'dm'
+          ? `<div class="row" style="margin-bottom:6px"><select id="dmPeerSelect">${state.friends.map(f => `<option value="${esc(f.nick)}" ${state.chat.activeDm === f.nick ? 'selected' : ''}>${esc(f.nick)}</option>`).join('')}</select></div>`
+          : '';
+        return `
+          ${dmPicker}
+          <div class="chat-box">${msgs.map(m => `<div class="chat-msg"><b style="color:${esc(m.color || '#e2e8f0')}">${esc(m.sender)}:</b> ${esc(m.text)}</div>`).join('')}</div>
+          <div class="row">
+            <input type="text" id="chatInput" maxlength="140" placeholder="Написати повідомлення..." style="flex:1">
+            <button class="btn primary" id="sendChatBtn" data-ch="${channel}">Надіслати</button>
+          </div>`;
+      }
+
+      function renderBossDrawer() {
+        const todayBoss = WEEKLY_BOSSES[new Date().getDay()];
+        const wbActive = isWorldBossActive();
+        return `
+          <div class="sheet-head"><h2>Боси тижня та Світовий бос</h2><button class="btn" id="x">✕</button></div>
+          <div class="card">
+            <div class="row"><b>Щоденний бос: ${esc(todayBoss.name)}</b><span class="badge-hot">Спроб: ${state.bossState.attemptsLeft}/3</span></div>
+            <div style="font-size:11.5px;color:#94a3b8;margin:4px 0 8px">Посилені плити · 60 сек · Ваш урон за день: <b style="color:#fda4af">${fmt(state.bossState.totalDmg)}</b> · Нагорода: +${todayBoss.rewardGems} 💎</div>
+            <button class="btn chaos" id="startDailyBossBtn" style="width:100%" ${state.bossState.attemptsLeft <= 0 ? 'disabled' : ''}>Атакувати щоденного боса (60с)</button>
+          </div>
+          <div class="card">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">Розклад 7 босів тижня</div>
+            ${WEEKLY_BOSSES.map((b, i) => `<div class="member-row"><div><b>${['Нд','Пн','Вт','Ср','Чт','Пт','Сб'][i]} · ${esc(b.name)}</b></div><span style="font-size:11px;color:#67e8f9">+${b.rewardGems} 💎</span></div>`).join('')}
+          </div>
+          <div class="card">
+            <div class="row"><b>Світовий бос (Вт–Чт, 4 дні перерви)</b><span class="badge-hot">${wbActive ? 'АКТИВНИЙ' : 'ПЕРЕРВА'}</span></div>
+            <div style="font-size:11.5px;color:#94a3b8;margin:4px 0 8px">Ваше місце: <b style="color:#fde047">#${state.worldBoss.rank}</b> · Загальний урон: <b>${fmt(state.worldBoss.dmg)}</b></div>
+            <div class="grid-2">
+              <button class="btn gem" id="startWorldBossBtn" ${!wbActive ? 'disabled' : ''}>Бій зі світовим босом</button>
+              <button class="btn gold" id="claimWorldPrizeBtn" ${!state.worldBoss.claimable ? 'disabled' : ''}>Забрати приз</button>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-weight:800;font-size:12px;margin-bottom:6px">Призи за місця у світовому босі</div>
+            ${WORLD_BOSS_TIERS.map(t => `<div class="member-row"><b>${esc(t.range)}</b><span style="font-size:11px;color:#cbd5e1">${esc(t.prize)}</span></div>`).join('')}
+          </div>`;
+      }
+
+      function openDrawer(tab) {
+        unlockAudio();
+        document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        if (tab === 'play') { drawer.classList.remove('open'); saveNow(true); return; }
+        let h = '';
+        if (tab === 'more') {
+          h = `<div class="sheet-head"><h2>Меню</h2><button class="btn" id="x">✕</button></div>
+            <div class="grid-2" style="margin-bottom:8px">
+              <button class="btn primary" id="mChatBtn">💬 Чат</button>
+              <button class="btn primary" id="mFriendsBtn">👥 Друзі</button>
+              <button class="btn gem" id="mShopBtn">💎 Крамниця</button>
+              <button class="btn" id="mProfileBtn">🦊 Профіль і сейв</button>
+            </div>`;
+        } else if (tab === 'shop') {
+          const now = Date.now();
+          const goldLeft = Math.max(0, Math.ceil((state.activeBuffs.goldUntil - now) / 1000));
+          const dmgLeft = Math.max(0, Math.ceil((state.activeBuffs.dmgBoostUntil - now) / 1000));
+          const gemPacks = SHOP_PACKS.filter(p => p.kind === 'gems');
+          const donates = SHOP_PACKS.filter(p => p.kind === 'donate');
+          h = `<div class="sheet-head"><h2>Крамниця · Донат і 💎</h2><button class="btn" id="x">✕</button></div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">💎 Купівля кристалів (за ₴)</div>${gemPacks.map(p => `<div class="offer-card"><div class="row" style="margin-bottom:4px"><b>${esc(p.title)}</b>${p.tag ? `<span class="badge-hot">${esc(p.tag)}</span>` : ''}</div><div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px">${esc(p.desc)}</div><button class="btn gem" data-pack="${p.id}" style="width:100%">Купити · ${p.priceUah} ₴</button></div>`).join('')}</div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">👑 Донат та VIP (за ₴)</div>${donates.map(p => { const bought = p.once && state.purchasedPacks.includes(p.id); return `<div class="offer-card"><div class="row" style="margin-bottom:4px"><b>${esc(p.title)}</b>${p.tag ? `<span class="badge-hot">${esc(p.tag)}</span>` : ''}</div><div style="font-size:11.5px;color:#94a3b8;margin-bottom:8px">${esc(p.desc)}</div><button class="btn ${bought ? 'ok' : 'gold'}" data-pack="${p.id}" style="width:100%" ${bought ? 'disabled' : ''}>${bought ? 'Вже активовано' : `Донат · ${p.priceUah} ₴`}</button></div>`; }).join('')}</div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">⚡ Бусти за кристали (💎)</div><div class="grid-2"><button class="btn gold" id="buyGoldBuffBtn">x2 Гроші (60с) · 45 💎${goldLeft ? ` (${goldLeft}с)` : ''}</button><button class="btn gem" id="buyDmgBuffBtn">+50% Урон (60с) · 45 💎${dmgLeft ? ` (${dmgLeft}с)` : ''}</button></div></div>`;
+        } else if (tab === 'profile') {
+          const clan = getClan();
+          const saveCode = encodeCloudSave(state);
+          h = `<div class="sheet-head"><h2>Профіль · ${esc(state.nick)}</h2><button class="btn" id="x">✕</button></div>
+            <div class="card"><div class="row"><div style="display:flex;align-items:center;gap:10px"><div class="avatar-box" style="width:46px;height:46px;font-size:24px">${state.photoUrl ? `<img src="${esc(state.photoUrl)}" alt="аватар">` : esc(state.avatar)}</div><div><div style="font-weight:800;font-size:14px;color:${esc(state.nickColor)}">${esc(state.nick)} ${state.vipPass ? '<span class="badge-hot">VIP</span>' : ''}</div><div style="font-size:11px;color:#94a3b8">Клан: ${clan ? esc(clan.name) : 'Без клану'} · Миттєве автозбереження</div></div></div><span class="badge-hot">x${prestigeMult().toFixed(2)}</span></div><div class="stat-grid"><div class="stat-box"><b>${state.mapIndex}</b><small>Карта</small></div><div class="stat-box"><b>${fmt(state.panesShattered)}</b><small>Розбито плит</small></div><div class="stat-box"><b>${state.chestsOpened}</b><small>Кейсів</small></div></div></div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">Експорт / Імпорт сейву</div><textarea id="saveCodeBox" rows="2" style="margin-bottom:6px">${esc(saveCode)}</textarea><div class="grid-2"><button class="btn primary" id="copySaveBtn">Скопіювати код</button><button class="btn gem" id="importSaveBtn">Імпортувати код</button></div></div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">Колір ніку (${NICK_COLOR_GEMS} 💎)</div><div class="grid-2">${NICK_COLORS.map(nc => { const owned = state.ownedNickColors.includes(nc.hex); const act = state.nickColor === nc.hex; return `<button class="skin-chip ${act ? 'active' : ''}" data-nc="${nc.hex}" data-nc-price="${nc.price}"><span class="skin-dot" style="background:${nc.hex}"></span>${nc.name} · ${owned ? (act ? 'Обрано' : 'Є') : `${nc.price} 💎`}</button>`; }).join('')}</div></div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">Анімований фон</div><div class="row">${BACKGROUNDS.map(b => `<button class="style-chip ${state.bgId === b.id ? 'active' : ''}" data-bg="${b.id}">${b.name}</button>`).join('')}</div></div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">Скіни кулі (💎)</div><div class="grid-2">${BALL_SKINS.map(sk => { const owned = state.ownedSkins.includes(sk.id); const act = state.skinId === sk.id; return `<button class="skin-chip ${act ? 'active' : ''}" data-skin="${sk.id}"><span class="skin-dot" style="background:${sk.fill};box-shadow:0 0 6px ${sk.stroke}"></span>${sk.name} · ${owned ? (act ? 'Обрано' : 'Є') : `${sk.price} 💎`}</button>`; }).join('')}</div></div>
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:6px">Стиль гри</div><div class="row">${BUILD_STYLES.map(s => `<button class="style-chip ${state.styleId === s.id ? 'active' : ''}" data-style="${s.id}">${s.name}</button>`).join('')}</div></div>
+            <div class="card"><input type="text" id="nickEdit" value="${esc(state.nick)}" maxlength="18"><button class="btn gem" id="saveNickBtn" style="margin-top:6px">Змінити нік · ${NICK_CHANGE_GEMS} 💎</button></div>
+            <div class="card"><div class="av-grid">${AVATARS.map(a => `<button class="av-opt ${state.avatar === a && !state.photoUrl ? 'active' : ''}" data-av="${a}">${a}</button>`).join('')}</div><label class="btn primary" style="display:block;text-align:center;margin-top:6px">Завантажити фото<input type="file" accept="image/*" id="photoEdit" hidden></label></div>
+            <div class="card row"><button class="btn ${state.soundEnabled ? 'ok' : ''}" id="toggleSoundBtn">Звук: ${state.soundEnabled ? 'Увімк' : 'Вимк'}</button><span style="font-size:11px;color:#94a3b8">Антикаша: 75мс</span></div>`;
+        } else if (tab === 'chest') {
+          const stageCls = chestOpening ? 'opening' : (chestPop ? 'pop' : '');
+          const stageIcon = chestOpening && openingCaseDef ? openingCaseDef.icon : '🧰';
+          const stageTxt = chestOpening && openingCaseDef ? `Відкриваємо «${openingCaseDef.name}»...` : 'Обери кейс для відкриття';
+          const dHtml = state.lastChestDrops.length && !chestOpening ? `<div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:4px">Останній дроп</div>${state.lastChestDrops.map(d => `<div class="drop-card" data-info="${d.id}">${ART_SVG[d.id] || ''}<div><b>${esc(d.name)} · Урон ${fmt(getSkillDamage(d.id))}</b><div style="font-size:10.5px;color:#94a3b8">${esc(d.desc)}</div></div></div>`).join('')}</div>` : '';
+          h = `<div class="sheet-head"><h2>Кейси (💎)</h2><button class="btn" id="x">✕</button></div><div class="chest-stage"><div class="chest-emoji ${stageCls}">${stageIcon}</div><div style="font-size:12px;color:#cbd5e1;margin-top:6px;font-weight:700">${esc(stageTxt)}</div>${chestOpening ? `<div class="bar" style="margin-top:8px"><i style="width:75%"></i></div>` : ''}</div>${dHtml}<div class="grid-3">${CASE_DEFS.map(c => `<button class="chest-icon-btn ${c.cls}" data-chest="${c.id}" ${chestOpening ? 'disabled' : ''}><span class="ico">${c.icon}</span><span class="cname">${c.name}</span><span class="cdesc">${c.desc}</span><span class="price">${c.cost} 💎</span></button>`).join('')}</div>`;
+        } else if (tab === 'inv') {
+          h = `<div class="sheet-head"><h2>Арсенал (${state.equipped.length}/${state.unlockedSlots})</h2><div class="row"><button class="btn gem" id="autoEquipBtn">Автовибір топ</button><button class="btn" id="x">✕</button></div></div>`;
+          if (!state.inventory.length) h += `<div class="card" style="text-align:center;color:#94a3b8">Поки що порожньо. Відкрий кейс, щоб отримати перший перк.</div>`;
+          else {
+            h += `<div class="arsenal-grid">`;
+            state.inventory.forEach(item => {
+              const ab = ABILITIES.find(a => a.id === item.id); if (!ab) return;
+              const eq = hasAb(ab.id), lv = skillLv(ab.id), req = skillCopiesReq(lv);
+              h += `<div class="arsenal-card ${eq ? 'eq' : ''}"><div class="top-line"><div data-info="${ab.id}">${ART_SVG[ab.id] || ''}</div><span class="cnt">Рв.${lv} · ${fmt(getSkillDamage(ab.id))}</span></div><div class="title" data-info="${ab.id}">${esc(ab.name)}</div><div class="desc">${esc(ab.desc)}</div><div class="row"><button class="btn primary" style="flex:1;padding:5px" data-eq="${ab.id}">${eq ? 'Зняти' : 'Обрати'}</button><button class="btn" style="padding:5px" data-info="${ab.id}">Інфо</button></div><button class="upg-btn" data-sk-merge="${ab.id}" ${item.count < req ? 'disabled' : ''}>Покращити (${item.count}/${req})</button></div>`;
+            });
+            h += `</div>`;
+          }
+        } else if (tab === 'perks') {
+          const curMult = prestigeMult(), canRebirth = state.mapIndex >= MIN_REBIRTH_MAP, nextMult = calcPrestigeMult(state.prestiges + 1);
+          h = `<div class="sheet-head"><h2>Перки (валюта: 💰 Гроші)</h2><button class="btn" id="x">✕</button></div>
+            <div class="card" style="font-size:11.5px;color:#94a3b8">Покращуються <b>тільки вручну за гроші (💰)</b>. З кожним рівнем ціна зростає, а навички в арсеналі качаються дублікатами.</div>
+            <div class="card"><div class="row"><b>Рестарт (Заново)</b><span style="color:#fde047;font-size:12px">${canRebirth ? `x${curMult.toFixed(2)} → x${nextMult.toFixed(2)}` : `Потрібна ${MIN_REBIRTH_MAP} карта`}</span></div><button class="btn chaos" id="doRebirthBtn" style="width:100%;margin-top:6px" ${canRebirth ? '' : 'disabled'}>${canRebirth ? `ЗАНОВО (x${nextMult.toFixed(2)})` : `ЗАБЛОКОВАНО (${state.mapIndex}/${MIN_REBIRTH_MAP})`}</button></div>
+            <div class="grid-2">${EXTRA_PERKS.map(pk => { const lv = state.extraPerks[pk.id] || 0, c = Math.floor(pk.base * Math.pow(pk.mult, lv)); return `<div class="card" style="margin:0"><div class="row"><b>${pk.name}</b><span class="badge-hot">Рв.${lv}/${pk.max}</span></div><div style="font-size:10.5px;color:#94a3b8;margin:4px 0">${pk.desc} (${pk.perLv})</div><button class="btn gold" style="width:100%" data-pk="${pk.id}" ${lv >= pk.max || state.money < c ? 'disabled' : ''}>${lv >= pk.max ? 'МАКС' : `Купити · ${fmt(c)} 💰`}</button></div>`; }).join('')}</div>`;
+        } else if (tab === 'clan') h = renderClanDrawer();
+        else if (tab === 'boss') h = renderBossDrawer();
+        else if (tab === 'chat') {
+          const ch = state.chat.tab || 'global';
+          h = `<div class="sheet-head"><h2>Чат</h2><button class="btn" id="x">✕</button></div><div class="grid-3" style="margin-bottom:8px"><button class="btn ${ch === 'global' ? 'primary' : ''}" data-chtab="global">Загальний</button><button class="btn ${ch === 'clan' ? 'primary' : ''}" data-chtab="clan">Клановий</button><button class="btn ${ch === 'dm' ? 'primary' : ''}" data-chtab="dm">ЛС</button></div><div class="card">${renderChatHtml(ch)}</div>`;
+        } else if (tab === 'friends') {
+          h = `<div class="sheet-head"><h2>Друзі</h2><button class="btn" id="x">✕</button></div>
+            <div class="card"><div class="row"><input type="text" id="addFriendInput" maxlength="18" placeholder="Нік гравця..." style="flex:1"><button class="btn gem" id="addFriendBtn">Додати</button></div></div>
+            ${state.friendRequests.length ? `<div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:4px">Запити в друзі</div>${state.friendRequests.map(r => `<div class="member-row"><b>${esc(r.avatar)} ${esc(r.nick)}</b><div class="row"><button class="btn ok" data-acc-fr="${esc(r.nick)}">Прийняти</button><button class="btn chaos" data-dec-fr="${esc(r.nick)}">Відхилити</button></div></div>`).join('')}</div>` : ''}
+            <div class="card"><div style="font-weight:800;font-size:12px;margin-bottom:4px">Список друзів</div>${state.friends.map(f => `<div class="member-row"><div class="member-left"><span class="status-dot ${f.online ? 'on' : 'off'}"></span><div><b>${esc(f.avatar)} <span style="color:${esc(f.color)}">${esc(f.nick)}</span></b><div style="font-size:11px;color:#94a3b8">${f.online ? 'Онлайн' : 'Офлайн'} · Карта ${f.map}</div></div></div><div class="row"><button class="btn primary" data-play-friend="${esc(f.nick)}">Грати разом</button><button class="btn" data-dm-friend="${esc(f.nick)}">ЛС</button></div></div>`).join('')}</div>`;
+        } else if (tab === 'mail') {
+          const hasClaimable = state.mail.some(m => !m.future && !m.claimed);
+          h = `<div class="sheet-head"><h2>Пошта</h2><div class="row">${hasClaimable ? '<button class="btn ok" id="claimAllMailBtn">Забрати все</button>' : ''}<button class="btn" id="x">✕</button></div></div>${state.mail.map(m => `<div class="card"><div class="row"><b>${esc(m.title)}</b><span class="badge-hot">${m.future ? 'Анонс' : (m.claimed ? 'Отримано' : 'Приз')}</span></div><div style="font-size:11.5px;color:#94a3b8;margin:5px 0">${esc(m.body)}</div>${!m.future && !m.claimed ? `<button class="btn ok" data-claim-mail="${esc(m.id)}">Отримати (${m.gems ? `+${m.gems} 💎 ` : ''}${m.money ? `+${m.money} 💰` : ''})</button>` : ''}</div>`).join('')}`;
+        }
+
+        sheet.innerHTML = h; drawer.classList.add('open');
+        sheet.querySelector('#x')?.addEventListener('click', () => openDrawer('play'));
+        sheet.querySelector('#mChatBtn')?.addEventListener('click', () => openDrawer('chat'));
+        sheet.querySelector('#mFriendsBtn')?.addEventListener('click', () => openDrawer('friends'));
+        sheet.querySelector('#mShopBtn')?.addEventListener('click', () => openDrawer('shop'));
+        sheet.querySelector('#mProfileBtn')?.addEventListener('click', () => openDrawer('profile'));
+
+        sheet.querySelector('#copySaveBtn')?.addEventListener('click', () => {
+          const box = sheet.querySelector('#saveCodeBox');
+          if (!box) return;
+          navigator.clipboard?.writeText(box.value).catch(() => {});
+          toast('Код сейву скопійовано');
+        });
+        sheet.querySelector('#importSaveBtn')?.addEventListener('click', () => {
+          const box = sheet.querySelector('#saveCodeBox');
+          if (!box || !box.value.trim()) return;
+          try {
+            const decoded = decodeCloudSave(box.value.trim());
+            state = { ...JSON.parse(JSON.stringify(defaultState)), ...decoded };
+            saveNow(false); buildMap(); syncBalls(); renderLoadoutBar(); updateHud();
+            toast('Сейв імпортовано'); openDrawer('profile');
+          } catch { toast('Невірний код сейву'); }
+        });
+
+        sheet.querySelector('#autoEquipBtn')?.addEventListener('click', autoEquipBestSkills);
+        sheet.querySelectorAll('[data-info]').forEach(el => el.addEventListener('click', () => openSkillInfo(el.dataset.info)));
+        sheet.querySelector('#buyGoldBuffBtn')?.addEventListener('click', () => { if (state.gems < 45) return toast('Не вистачає 💎'); state.gems -= 45; state.activeBuffs.goldUntil = Date.now() + 60000; saveNow(false); updateHud(); toast('x2 Гроші на 60с!'); openDrawer('shop'); });
+        sheet.querySelector('#buyDmgBuffBtn')?.addEventListener('click', () => { if (state.gems < 45) return toast('Не вистачає 💎'); state.gems -= 45; state.activeBuffs.dmgBoostUntil = Date.now() + 60000; saveNow(false); updateHud(); toast('+50% Урон на 60с!'); openDrawer('shop'); });
+        sheet.querySelectorAll('[data-pack]').forEach(b => b.addEventListener('click', () => buyShopPack(b.dataset.pack)));
+        sheet.querySelectorAll('[data-nc]').forEach(b => b.addEventListener('click', () => { const hex = b.dataset.nc, price = Number(b.dataset.ncPrice) || 0; if (!state.ownedNickColors.includes(hex)) { if (state.gems < price) { toast(`Потрібно ${price} 💎`); openDrawer('shop'); return; } state.gems -= price; state.ownedNickColors.push(hex); } state.nickColor = hex; saveNow(false); updateHud(); openDrawer('profile'); }));
+        sheet.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => { state.bgId = b.dataset.bg; saveNow(false); openDrawer('profile'); }));
+        sheet.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () => { const sk = BALL_SKINS.find(x => x.id === b.dataset.skin); if (!sk) return; if (!state.ownedSkins.includes(sk.id)) { if (state.gems < sk.price) { toast(`Потрібно ${sk.price} 💎`); openDrawer('shop'); return; } state.gems -= sk.price; state.ownedSkins.push(sk.id); } state.skinId = sk.id; saveNow(false); updateHud(); openDrawer('profile'); }));
+        sheet.querySelectorAll('[data-style]').forEach(b => b.addEventListener('click', () => { state.styleId = b.dataset.style; saveNow(false); updateHud(); openDrawer('profile'); }));
+        sheet.querySelector('#saveNickBtn')?.addEventListener('click', () => { const v = sheet.querySelector('#nickEdit').value.trim(); if (!v) return toast('Введи нікнейм'); if (state.gems < NICK_CHANGE_GEMS) { toast(`Потрібно ${NICK_CHANGE_GEMS} 💎`); openDrawer('shop'); return; } state.gems -= NICK_CHANGE_GEMS; state.nick = v.slice(0, 18); saveNow(false); updateHud(); toast('Нік змінено'); openDrawer('profile'); });
+        sheet.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', () => { state.avatar = b.dataset.av; state.photoUrl = ''; saveNow(false); updateHud(); openDrawer('profile'); }));
+        sheet.querySelector('#photoEdit')?.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { state.photoUrl = rd.result; saveNow(false); updateHud(); openDrawer('profile'); }; rd.readAsDataURL(f); });
+        sheet.querySelector('#toggleSoundBtn')?.addEventListener('click', () => { state.soundEnabled = !state.soundEnabled; saveNow(false); openDrawer('profile'); });
+        sheet.querySelectorAll('[data-chest]').forEach(b => b.addEventListener('click', () => openChest(b.dataset.chest)));
+        sheet.querySelectorAll('[data-eq]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.eq; if (hasAb(id)) state.equipped = state.equipped.filter(x => x !== id); else if (state.equipped.length < state.unlockedSlots) state.equipped.push(id); else return toast('Відкрий наступний слот'); saveNow(false); renderLoadoutBar(); openDrawer('inv'); }));
+        sheet.querySelectorAll('[data-sk-merge]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.skMerge, lv = skillLv(id), req = skillCopiesReq(lv); const item = state.inventory.find(x => x.id === id); if (!item || item.count < req) return; item.count -= req; state.skillLevels[id] = lv + 1; saveNow(false); renderLoadoutBar(); updateHud(); openDrawer('inv'); }));
+        sheet.querySelectorAll('[data-pk]').forEach(b => b.addEventListener('click', () => { const pk = EXTRA_PERKS.find(x => x.id === b.dataset.pk), lv = state.extraPerks[pk.id] || 0, c = Math.floor(pk.base * Math.pow(pk.mult, lv)); if (state.money < c) return; state.money -= c; state.extraPerks[pk.id] = lv + 1; saveNow(false); updateHud(); openDrawer('perks'); }));
+        sheet.querySelector('#doRebirthBtn')?.addEventListener('click', openRebirthConfirm);
+
+        sheet.querySelector('#openCreateClanBtn')?.addEventListener('click', () => { state.clanSubTab = 'create'; openDrawer('clan'); });
+        sheet.querySelector('#backClanListBtn')?.addEventListener('click', () => { state.clanSubTab = 'overview'; openDrawer('clan'); });
+        sheet.querySelectorAll('[data-cd-av]').forEach(b => b.addEventListener('click', () => { pendingClanDraft.avatar = b.dataset.cdAv; openDrawer('clan'); }));
+        sheet.querySelectorAll('[data-cd-mode]').forEach(b => b.addEventListener('click', () => { pendingClanDraft.joinMode = b.dataset.cdMode; openDrawer('clan'); }));
+        sheet.querySelector('#payCreateClanBtn')?.addEventListener('click', () => {
+          const nameVal = sheet.querySelector('#cdName')?.value || '';
+          const descVal = (sheet.querySelector('#cdDesc')?.value || '').trim().slice(0, 120);
+          const check = validateClanName(nameVal);
+          if (!check.ok) return toast(check.msg);
+          if (state.gems < 300) { toast('Потрібно 300 💎'); openDrawer('shop'); return; }
+          state.gems -= 300;
+          const id = 'clan_' + Date.now();
+          state.clans.unshift({ id, name: check.name, avatar: pendingClanDraft.avatar, desc: descVal, joinMode: pendingClanDraft.joinMode, gemsPool: 50, cap: 50, perks: { money: 1, dmg: 1, speed: 1 }, bossHp: 150000, bossMaxHp: 150000, members: [{ name: state.nick, role: 'Лідер', online: true, activity: 'На карті', lastSeen: 'зараз', money: state.money, balls: state.ballsCount, map: state.mapIndex, color: state.nickColor, bossDmg: 0 }] });
+          state.clanId = id; state.clanSubTab = 'overview'; pendingClanDraft = { avatar: '🛡️', name: '', desc: '', joinMode: 'open' };
+          saveNow(false); updateHud(); openDrawer('clan'); toast('Клан створено!');
+        });
+        sheet.querySelectorAll('[data-ctab]').forEach(b => b.addEventListener('click', () => { state.clanSubTab = b.dataset.ctab; openDrawer('clan'); }));
+        sheet.querySelector('#toggleClanOnlineBtn')?.addEventListener('click', () => { state.clanOnlyOnline = !state.clanOnlyOnline; saveNow(false); openDrawer('clan'); });
+        sheet.querySelectorAll('[data-join-clan]').forEach(b => b.addEventListener('click', () => {
+          const cl = state.clans.find(x => x.id === b.dataset.joinClan); if (!cl) return;
+          if (cl.joinMode === 'approval') return toast('Запит на вступ надіслано лідеру');
+          state.clanId = cl.id; state.clanSubTab = 'overview'; saveNow(false); updateHud(); openDrawer('clan');
+        }));
+        sheet.querySelector('#leaveClanBtn')?.addEventListener('click', () => { state.clanId = null; state.guestMember = null; state.coopRoom.active = false; syncGuestBalls(); buildMap(); saveNow(false); updateHud(); openDrawer('clan'); });
+        sheet.querySelector('#donateGemsBtn')?.addEventListener('click', () => { const c = getClan(); if (!c || state.gems < 20) return toast('Не вистачає 💎'); state.gems -= 20; c.gemsPool += 20; saveNow(false); updateHud(); openDrawer('clan'); });
+        sheet.querySelector('#hitClanBossBtn')?.addEventListener('click', () => { const c = getClan(); if (!c) return; const dmg = getPowerDmg() * 45 * (1 + (state.extraPerks.bossHunter || 0) * 0.14); c.bossHp = Math.max(0, c.bossHp - dmg); const me = c.members.find(m => m.name === state.nick); if (me) me.bossDmg = (me.bossDmg || 0) + dmg; if (c.bossHp === 0) { state.gems += 120; c.bossHp = c.bossMaxHp = Math.round(c.bossMaxHp * 1.4); toast('Боса переможено! +120 💎'); } saveNow(false); updateHud(); openDrawer('clan'); });
+        sheet.querySelectorAll('[data-cperk]').forEach(b => b.addEventListener('click', () => { const c = getClan(), k = b.dataset.cperk; if (!c) return; const lv = c.perks[k] || 1, cost = clanPerkCost(lv, k === 'dmg' ? 75 : k === 'speed' ? 70 : 60, 1.42); if (c.gemsPool < cost) return; c.gemsPool -= cost; c.perks[k] = lv + 1; saveNow(false); updateHud(); openDrawer('clan'); }));
+        sheet.querySelector('#buyClanCapBtn')?.addEventListener('click', () => { const c = getClan(); if (!c) return; const lv = Math.max(0, Math.round(((c.cap || 50) - 50) / 10)), cost = clanPerkCost(lv + 1, 50, 1.5); if (c.gemsPool < cost) return; c.gemsPool -= cost; c.cap = (c.cap || 50) + 10; saveNow(false); updateHud(); openDrawer('clan'); });
+        sheet.querySelectorAll('[data-visit]').forEach(b => b.addEventListener('click', () => { const c = getClan(); if (!c) return; const m = c.members.find(x => x.name === b.dataset.visit); if (!m) return; state.guestMember = m; syncGuestBalls(); drawer.classList.remove('open'); saveNow(false); }));
+        sheet.querySelector('#toggleCoopBtn')?.addEventListener('click', () => { state.coopRoom.active = !state.coopRoom.active; buildMap(); saveNow(false); updateHud(); openDrawer('clan'); });
+        sheet.querySelector('#addBotBtn')?.addEventListener('click', () => { state.coopRoom.playersCount = Math.min(state.coopRoom.maxPlayers, state.coopRoom.playersCount + 1); buildMap(); saveNow(false); updateHud(); openDrawer('clan'); });
+        sheet.querySelector('#claimCoopBtn')?.addEventListener('click', () => { state.money += state.coopRoom.sharedCoins; state.coopRoom.sharedCoins = 0; saveNow(false); updateHud(); openDrawer('clan'); });
+        sheet.querySelectorAll('[data-ach]').forEach(b => b.addEventListener('click', () => { const a = COOP_ACHIEVEMENTS.find(x => x.id === b.dataset.ach); if (!a || state.coopRoom.claimedAch.includes(a.id)) return; state.coopRoom.claimedAch.push(a.id); state.gems += a.rewardGems; saveNow(false); updateHud(); openDrawer('clan'); }));
+
+        sheet.querySelector('#startDailyBossBtn')?.addEventListener('click', () => startBossFight('daily'));
+        sheet.querySelector('#startWorldBossBtn')?.addEventListener('click', () => startBossFight('world'));
+        sheet.querySelector('#claimWorldPrizeBtn')?.addEventListener('click', () => { state.worldBoss.claimable = false; state.gems += 130; state.money += 30000; state.titleTag = '#ECHO'; saveNow(false); updateHud(); toast('Приз світового боса отримано!'); openDrawer('boss'); });
+
+        sheet.querySelectorAll('[data-chtab]').forEach(b => b.addEventListener('click', () => { state.chat.tab = b.dataset.chtab; openDrawer('chat'); }));
+        sheet.querySelector('#dmPeerSelect')?.addEventListener('change', e => { state.chat.activeDm = e.target.value; openDrawer(state.clanSubTab === 'chat' ? 'clan' : 'chat'); });
+        sheet.querySelector('#sendChatBtn')?.addEventListener('click', e => {
+          const inp = sheet.querySelector('#chatInput'); const txt = (inp?.value || '').trim(); if (!txt) return;
+          const ch = e.currentTarget.dataset.ch;
+          const msg = { sender: state.nick, color: state.nickColor, text: txt };
+          if (ch === 'global') state.chat.global.push(msg);
+          else if (ch === 'clan') state.chat.clan.push(msg);
+          else { if (!state.chat.dm[state.chat.activeDm]) state.chat.dm[state.chat.activeDm] = []; state.chat.dm[state.chat.activeDm].push(msg); }
+          saveNow(false); openDrawer(state.clanSubTab === 'chat' ? 'clan' : 'chat');
+        });
+
+        sheet.querySelector('#addFriendBtn')?.addEventListener('click', () => { const v = (sheet.querySelector('#addFriendInput')?.value || '').trim(); if (!v) return; if (!state.friends.some(f => f.nick === v)) state.friends.push({ id: 'f_' + Date.now(), nick: v, avatar: '🦊', online: true, map: state.mapIndex, color: '#38bdf8' }); saveNow(false); toast('Друга додано'); openDrawer('friends'); });
+        sheet.querySelectorAll('[data-acc-fr]').forEach(b => b.addEventListener('click', () => { const n = b.dataset.accFr; const r = state.friendRequests.find(x => x.nick === n); state.friendRequests = state.friendRequests.filter(x => x.nick !== n); if (r) state.friends.push({ id: 'f_' + Date.now(), nick: r.nick, avatar: r.avatar, online: true, map: r.map, color: '#34d399' }); saveNow(false); openDrawer('friends'); }));
+        sheet.querySelectorAll('[data-dec-fr]').forEach(b => b.addEventListener('click', () => { state.friendRequests = state.friendRequests.filter(x => x.nick !== b.dataset.decFr); saveNow(false); openDrawer('friends'); }));
+        sheet.querySelectorAll('[data-play-friend]').forEach(b => b.addEventListener('click', () => { const f = state.friends.find(x => x.nick === b.dataset.playFriend); if (!f) return; state.guestMember = { name: f.nick, balls: 3, map: f.map, color: f.color }; syncGuestBalls(); drawer.classList.remove('open'); saveNow(false); toast(`Граємо разом з ${f.nick}`); }));
+        sheet.querySelectorAll('[data-dm-friend]').forEach(b => b.addEventListener('click', () => { state.chat.activeDm = b.dataset.dmFriend; state.chat.tab = 'dm'; openDrawer('chat'); }));
+
+        sheet.querySelectorAll('[data-claim-mail]').forEach(b => b.addEventListener('click', () => { const m = state.mail.find(x => x.id === b.dataset.claimMail); if (!m || m.claimed) return; m.claimed = true; state.gems += m.gems || 0; state.money += m.money || 0; saveNow(false); updateHud(); toast('Нагороду отримано!'); openDrawer('mail'); }));
+        sheet.querySelector('#claimAllMailBtn')?.addEventListener('click', () => {
+          let g = 0, mny = 0;
+          state.mail.forEach(item => { if (!item.future && !item.claimed) { item.claimed = true; g += item.gems || 0; mny += item.money || 0; } });
+          state.gems += g; state.money += mny; saveNow(false); updateHud(); toast(`Отримано +${g} 💎, +${mny} 💰`); openDrawer('mail');
+        });
+      }
+
+      const startAvGrid = document.getElementById('startAvGrid');
+      startAvGrid.innerHTML = AVATARS.map(a => `<button class="av-opt ${state.avatar === a ? 'active' : ''}" data-sav="${a}">${a}</button>`).join('');
+      startAvGrid.querySelectorAll('[data-sav]').forEach(b => b.addEventListener('click', () => { state.avatar = b.dataset.sav; state.photoUrl = ''; startAvGrid.querySelectorAll('.av-opt').forEach(x => x.classList.toggle('active', x === b)); }));
+      document.getElementById('startPhotoInput').addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { state.photoUrl = rd.result; toast('Фото обрано'); }; rd.readAsDataURL(f); });
+      document.getElementById('startConfirmBtn').addEventListener('click', () => { const v = document.getElementById('startNick').value.trim(); if (v) state.nick = v.slice(0, 18); state.initialized = true; saveNow(true); updateHud(); document.getElementById('welcomeModal').classList.add('hide'); });
+      if (state.initialized) document.getElementById('welcomeModal').classList.add('hide');
+
+      document.getElementById('exitGuestBtn').addEventListener('click', () => { state.guestMember = null; syncGuestBalls(); saveNow(false); });
+      document.getElementById('profileBtn').addEventListener('click', () => { saveNow(true); openDrawer('profile'); });
+      document.getElementById('shopBtn').addEventListener('click', () => { saveNow(true); openDrawer('shop'); });
+      document.getElementById('gemsPill').addEventListener('click', () => { saveNow(true); openDrawer('shop'); });
+      document.getElementById('moreSideBtn').addEventListener('click', () => { saveNow(true); openDrawer('more'); });
+      document.getElementById('clanBtn').addEventListener('click', () => { state.clanSubTab = 'overview'; saveNow(true); openDrawer('clan'); });
+      document.getElementById('bossBtn').addEventListener('click', () => { saveNow(true); openDrawer('boss'); });
+      document.getElementById('chatBtn').addEventListener('click', () => { saveNow(true); openDrawer('chat'); });
+      document.getElementById('friendsBtn').addEventListener('click', () => { saveNow(true); openDrawer('friends'); });
+      document.getElementById('mailBtn').addEventListener('click', () => { saveNow(true); openDrawer('mail'); });
+      document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { saveNow(true); openDrawer(b.dataset.tab); }));
+      drawer.addEventListener('click', e => { if (e.target === drawer) openDrawer('play'); });
+
+      document.getElementById('upgPower').addEventListener('click', () => { unlockAudio(); const c = costPower(); if (state.money >= c) { state.money -= c; state.powerLv++; saveNow(false); updateHud(); renderLoadoutBar(); } });
+      document.getElementById('upgSpeed').addEventListener('click', () => { unlockAudio(); const c = costSpeed(); if (state.money >= c) { state.money -= c; state.speedLv++; saveNow(false); updateHud(); renderLoadoutBar(); } });
+      document.getElementById('upgMoney').addEventListener('click', () => { unlockAudio(); const c = costMoney(); if (state.money >= c) { state.money -= c; state.moneyLv++; saveNow(false); updateHud(); renderLoadoutBar(); } });
+      document.getElementById('upgBalls').addEventListener('click', () => { unlockAudio(); const c = costBalls(); if (state.ballsCount < 12 && state.money >= c) { state.money -= c; state.ballsCount++; syncBalls(); saveNow(false); updateHud(); renderLoadoutBar(); } });
+
+      canvas.addEventListener('pointerdown', e => {
+        unlockAudio();
+        const r = canvas.getBoundingClientRect(), tx = e.clientX - r.left, ty = e.clientY - r.top;
+        const b = balls[0];
+        if (b) {
+          const ang = Math.atan2(ty - b.y, tx - b.x);
+          const spd = Math.min(2.8, Math.hypot(b.vx, b.vy) || 1.75);
+          b.vx = Math.cos(ang) * spd; b.vy = Math.sin(ang) * spd;
+        }
+      });
+
+      function drawBallAttachments(b, now, idx) {
+        const eq = state.equipped;
+        for (let i = 0; i < eq.length; i++) {
+          const id = eq[i];
+          const ab = ABILITIES.find(a => a.id === id);
+          if (!ab) continue;
+          const lv = skillLv(id);
+          const angle = now * (0.0022 + i * 0.0005) + idx * 1.4 + i * (Math.PI * 0.5);
+          const rOrb = 14 + i * 3.5;
+          const ox = b.x + Math.cos(angle) * rOrb;
+          const oy = b.y + Math.sin(angle) * rOrb;
+
+          if (ab.kind === 'saw' || ab.kind === 'orbit') {
+            ctx.strokeStyle = ab.color; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(ox, oy, 3.8, 0, Math.PI * 2); ctx.stroke();
+          } else if (ab.kind === 'drone') {
+            ctx.fillStyle = ab.color;
+            ctx.beginPath(); ctx.arc(ox, oy, 3.2, 0, Math.PI * 2); ctx.fill();
+          } else if (ab.kind === 'aura') {
+            ctx.strokeStyle = ab.color; ctx.globalAlpha = 0.28; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(b.x, b.y, 19 + lv * 1.2, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+          } else if (ab.kind === 'beam') {
+            ctx.strokeStyle = ab.color; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ox * 1.25 - b.x * 0.25, oy * 1.25 - b.y * 0.25); ctx.stroke();
+            ctx.globalAlpha = 1;
+          } else if (ab.kind === 'echo') {
+            const ex = b.x - b.vx * 5.5, ey = b.y - b.vy * 5.5;
+            ctx.fillStyle = 'rgba(232,121,249,0.28)';
+            ctx.beginPath(); ctx.arc(ex, ey, b.r * 0.85, 0, Math.PI * 2); ctx.fill();
+          } else if (ab.kind === 'magnet') {
+            ctx.strokeStyle = 'rgba(96,165,250,0.35)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.arc(b.x, b.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+          }
+        }
+        if (Date.now() < state.activeBuffs.shieldUntil) {
+          ctx.strokeStyle = 'rgba(148,163,184,0.75)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 5, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (Date.now() < state.activeBuffs.goldUntil) {
+          ctx.strokeStyle = 'rgba(250,204,21,0.75)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 8, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+
+      let last = performance.now(), tick = 0;
+      function loop(now) {
+        const dt = Math.min((now - last) / 16.666, 1.4); last = now;
+        if (activeBossFight && Date.now() >= activeBossFight.endAt) finishBossFight(false);
+
+        if (aliveCount > 0 && aliveCount <= 3 && now - lastHitAt > 4200) {
+          const rem = panes.find(p => p.hp > 0);
+          if (rem) damagePane(rem, rem.hp + 1, true);
+        }
+
+        ctx.save();
+        if (shake > 0.1) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.82; } else { shake = 0; }
+
+        drawAnimatedBackground(now);
+
+        const drift = Math.sin(now * currentInfo.driftSpeed) * currentInfo.driftAmp;
+        let minY = H * 0.65, maxY = H * 0.17;
+        for (const p of panes) {
+          if (p.hp <= 0) continue;
+          p.x = p.baseX + drift;
+          if (p.y < minY) minY = p.y;
+          if (p.y + p.h > maxY) maxY = p.y + p.h;
+          ctx.fillStyle = p.color; ctx.strokeStyle = p.edge; ctx.lineWidth = p.kind === 'armor' ? 1.1 : 0.65;
+          ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 1.5); ctx.fill(); ctx.stroke();
+        }
+
+        ctx.fillStyle = 'rgba(226,232,240,0.68)';
+        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${aliveCount}/${panes.length}`, W / 2, 72);
+
+        const clan = getClan(), st = getStyle(), skin = getSkin();
+        const zoneTop = Math.max(84, minY - 14);
+        const zoneBot = Math.min(H - 134, maxY + 34);
+        const leftWall = Math.max(54, Math.min(72, W * 0.095));
+        const rightWall = W - leftWall;
+        const clanSpeedBonus = 1 + (clan?.perks?.speed || 0) * 0.03;
+        const chronoMult = Date.now() < state.activeBuffs.chronoUntil ? 0.82 : 1;
+        const magnetRadius = 280 + (state.extraPerks.auraRadius || 0) * 10;
+        const steps = 4;
+
+        for (let bi = 0; bi < balls.length; bi++) {
+          const b = balls[bi];
+          b.r = 5.0;
+          b.surgeBoost = Math.max(1, (b.surgeBoost || 1) - 0.03 * dt);
+          const targetSpd = Math.min(3.1, (1.75 + (state.speedLv - 1) * 0.03) * st.speedMult * clanSpeedBonus * chronoMult * b.surgeBoost);
+
+          let best = null, bestDist = magnetRadius;
+          for (let i = 0; i < panes.length; i += 2) {
+            const p = panes[i];
+            if (p.hp <= 0) continue;
+            const px = p.x + p.w / 2, py = p.y + p.h / 2;
+            const d = Math.hypot(px - b.x, py - b.y);
+            if (d < bestDist) { bestDist = d; best = { px, py }; }
+          }
+          if (best) {
+            const steer = hasAb('magnet_core') ? 0.28 : 0.2;
+            const desiredAngle = Math.atan2(best.py - b.y, best.px - b.x);
+            const curAngle = Math.atan2(b.vy, b.vx);
+            const diff = Math.atan2(Math.sin(desiredAngle - curAngle), Math.cos(desiredAngle - curAngle));
+            const nextAngle = curAngle + Math.max(-0.4, Math.min(0.4, diff)) * steer * dt;
+            b.vx = Math.cos(nextAngle) * targetSpd;
+            b.vy = Math.sin(nextAngle) * targetSpd;
+          }
+
+          for (let s = 0; s < steps; s++) {
+            b.x += (b.vx * dt) / steps;
+            b.y += (b.vy * dt) / steps;
+            if (b.x - b.r < leftWall) { b.x = leftWall + b.r; b.vx = Math.abs(b.vx); }
+            if (b.x + b.r > rightWall) { b.x = rightWall - b.r; b.vx = -Math.abs(b.vx); }
+            if (b.y - b.r < zoneTop) { b.y = zoneTop + b.r; b.vy = Math.abs(b.vy); }
+            if (b.y + b.r > zoneBot) { b.y = zoneBot - b.r; b.vy = -Math.abs(b.vy || targetSpd); }
+
+            let hitPane = null;
+            for (const p of panes) {
+              if (p.hp <= 0) continue;
+              if (b.x + b.r > p.x && b.x - b.r < p.x + p.w && b.y + b.r > p.y && b.y - b.r < p.y + p.h) { hitPane = p; break; }
+            }
+            if (hitPane) {
+              const prevY = b.y - (b.vy * dt) / steps;
+              if (prevY + b.r <= hitPane.y + 1 || prevY - b.r >= hitPane.y + hitPane.h - 1) b.vy = -b.vy;
+              else b.vx = -b.vx;
+              damagePane(hitPane, getPowerDmg());
+              if (hasAb('twin_echo')) {
+                const neighbor = panes.find(p => p.hp > 0 && Math.abs(p.x - hitPane.x) < 28 && Math.abs(p.y - hitPane.y) < 28);
+                if (neighbor) damagePane(neighbor, getSkillDamage('twin_echo') * 0.45);
+              }
+              break;
+            }
+          }
+
+          if (Math.abs(b.vy) < 0.16) b.vy = (b.vy >= 0 ? 1 : -1) * targetSpd * 0.35;
+
+          const trailLen = Math.min(12, 3 + state.trailLv);
+          b.trail.push({ x: b.x, y: b.y }); while (b.trail.length > trailLen) b.trail.shift();
+          for (let i = 0; i < b.trail.length; i++) {
+            const pt = b.trail[i], rRatio = (i + 1) / b.trail.length;
+            ctx.fillStyle = `rgba(${skin.trail},${rRatio * 0.25})`;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, b.r * rRatio * 0.62, 0, Math.PI * 2); ctx.fill();
+          }
+          drawBallAttachments(b, now, bi);
+          ctx.fillStyle = skin.fill; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = currentInfo.isChaos ? '#fb7185' : skin.stroke; ctx.lineWidth = 1.4; ctx.stroke();
+        }
+
+        if (now - lastOrbTick > 650) {
+          lastOrbTick = now;
+          const hasArc = hasAb('tesla_coil') || hasAb('chain_lightning') || Date.now() < state.activeBuffs.prismUntil;
+          const hasAura = hasAb('flame_aura') || hasAb('acid_mist') || hasAb('saw_orbit');
+          if (hasArc || hasAura) {
+            balls.forEach(b => {
+              const near = panes.filter(p => p.hp > 0 && Math.hypot(p.x + p.w / 2 - b.x, p.y + p.h / 2 - b.y) < 42);
+              if (near.length && hasAura) {
+                const target = near[0];
+                const auraId = hasAb('flame_aura') ? 'flame_aura' : hasAb('acid_mist') ? 'acid_mist' : 'saw_orbit';
+                damagePane(target, getSkillDamage(auraId) * 0.35);
+              }
+              if (near.length && hasArc && beams.length < 16) {
+                const target = near[Math.floor(Math.random() * near.length)];
+                const arcId = hasAb('tesla_coil') ? 'tesla_coil' : 'chain_lightning';
+                beams.push({ x1: b.x, y1: b.y, x2: target.x + target.w / 2, y2: target.y + target.h / 2, color: '#a78bfa', life: 0.65 });
+                damagePane(target, getSkillDamage(arcId) * 0.45);
+              }
+            });
+          }
+        }
+
+        if (hasAb('coin_magnet') && now - lastCoinPull > 1400) { lastCoinPull = now; state.money += (0.8 + state.mapIndex * 0.4) * prestigeMult() * (state.vipPass ? 1.15 : 1); }
+
+        for (const gb of guestBalls) { gb.x += gb.vx * dt; gb.y += gb.vy * dt; if (gb.x < leftWall + 6 || gb.x > rightWall - 6) gb.vx *= -1; if (gb.y < zoneTop || gb.y > zoneBot) gb.vy *= -1; ctx.fillStyle = gb.color; ctx.beginPath(); ctx.arc(gb.x, gb.y, gb.r, 0, Math.PI * 2); ctx.fill(); }
+        for (const bot of coopBots) { bot.x += bot.vx * dt; bot.y += bot.vy * dt; if (bot.x < leftWall + 6 || bot.x > rightWall - 6) bot.vx *= -1; if (bot.y < zoneTop || bot.y > zoneBot) bot.vy *= -1; ctx.fillStyle = bot.color; ctx.beginPath(); ctx.arc(bot.x, bot.y, bot.r, 0, Math.PI * 2); ctx.fill(); }
+
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const pl = pulses[i]; pl.r += 2.6 * dt; pl.life -= 0.05 * dt;
+          if (pl.life <= 0 || pl.r > pl.maxR) { pulses.splice(i, 1); continue; }
+          ctx.strokeStyle = pl.color; ctx.globalAlpha = Math.max(0, pl.life); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.stroke();
+        }
+        for (let i = beams.length - 1; i >= 0; i--) { const bm = beams[i]; bm.life -= 0.08 * dt; if (bm.life <= 0) { beams.splice(i, 1); continue; } ctx.strokeStyle = bm.color; ctx.globalAlpha = Math.min(1, bm.life); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(bm.x1, bm.y1); ctx.lineTo(bm.x2, bm.y2); ctx.stroke(); }
+        for (let i = shards.length - 1; i >= 0; i--) { const s = shards[i]; s.vy += 0.2 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.rot += s.vr * dt; s.life -= 0.03 * dt; if (s.life <= 0) { shards.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = s.life; ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.fillStyle = s.color; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(3, 2); ctx.lineTo(-3, 2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+        ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.textAlign = 'center';
+        for (let i = texts.length - 1; i >= 0; i--) { const ft = texts[i]; ft.y -= 0.9 * dt; ft.life -= 0.03 * dt; if (ft.life <= 0) { texts.splice(i, 1); continue; } ctx.globalAlpha = ft.life; ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        tick += dt; if (tick > 24) { tick = 0; updateHud(); renderLoadoutBar(); saveNow(true); }
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => { snapshotPanesHp(); buildMap(activeBossFight?.shape || null, !!activeBossFight); syncBalls(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(true); });
+      window.addEventListener('pagehide', () => saveNow(true));
+      window.addEventListener('beforeunload', () => saveNow(true));
+
+      buildMap(); syncBalls(); renderLoadoutBar(); updateHud();
+      if (offlineGain > 0) toast(`Офлайн-заробіток: +${fmt(offlineGain)} 💰`);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
