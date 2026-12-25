@@ -348,11 +348,11 @@
       const MAX_PASSIVE_SLOTS = 3;
 
       const SAVE_KEYS = {
-        progress: 'echo_drop_shatter_v35_progress',
-        social: 'echo_drop_shatter_v35_social_cache',
-        chat: 'echo_drop_shatter_v35_chat_cache'
+        progress: 'echo_drop_shatter_v36_progress',
+        social: 'echo_drop_shatter_v36_social_cache',
+        chat: 'echo_drop_shatter_v36_chat_cache'
       };
-      const LEGACY_KEYS = ['echo_drop_shatter_v34_progress', 'echo_drop_shatter_v33_progress', 'echo_drop_shatter_v32_progress', 'echo_drop_shatter_v31_progress'];
+      const LEGACY_KEYS = ['echo_drop_shatter_v35_progress', 'echo_drop_shatter_v34_progress', 'echo_drop_shatter_v33_progress'];
 
       const AVATARS = ['🦊','🐺','🐉','⚡','🔮','🛡️','👑','🦅','🤖','🔥','❄️','🌙'];
       const BASE_MAPS = 120;
@@ -1580,10 +1580,12 @@
             <div class="slot-info-banner">Активні: <b>${state.equipped.length}/${state.unlockedSlots}</b> · Пасиви: <b>${state.passives.length}/${MAX_PASSIVE_SLOTS}</b></div>
             <div class="arsenal-grid">${ABILITIES.map(ab => {
               const cnt = ownedMap.get(ab.id) || 0, isOwned = cnt > 0, lv = getSkillLv(ab.id), eq = eqSet.has(ab.id), r = RARITY_DEFS[ab.rarity] || RARITY_DEFS.common;
-              return `<div class="arsenal-card ${eq ? 'eq' : (!isOwned ? 'unowned' : '')}"><div class="top-line"><span class="rarity-badge ${r.cls}">${r.label}</span><span class="cnt">${ab.premiumUah ? `${ab.premiumUah} ₴` : `x${cnt} · Рв.${lv}`}</span></div><div class="row">${ART_SVG[ab.id]}<div class="title">${esc(ab.name)}</div></div><div class="desc">${esc(ab.desc)}</div>${ab.premiumUah && !isOwned ? `<button class="btn gold" data-buy-prem="${ab.id}">Купити за ${ab.premiumUah} ₴</button>` : `<button class="btn ${eq ? 'ok' : 'primary'}" data-toggle-eq="${ab.id}" ${!isOwned ? 'disabled' : ''}>${!isOwned ? 'Не отримано' : (eq ? 'Зняти' : 'Екіпірувати')}</button>`}</div>`;
+              const upgCost = getSkillUpgradeCost(ab.id), canUpg = isOwned && cnt > upgCost;
+              return `<div class="arsenal-card ${eq ? 'eq' : (!isOwned ? 'unowned' : '')}"><div class="top-line"><span class="rarity-badge ${r.cls}">${r.label}</span><span class="cnt">${ab.premiumUah ? `${ab.premiumUah} ₴` : `x${cnt} · Рв.${lv}`}</span></div><div class="row">${ART_SVG[ab.id]}<div class="title">${esc(ab.name)}</div></div><div class="desc">${esc(ab.desc)}</div>${ab.premiumUah && !isOwned ? `<button class="btn gold" data-buy-prem="${ab.id}">Купити за ${ab.premiumUah} ₴</button>` : `<button class="btn ${eq ? 'ok' : 'primary'}" data-toggle-eq="${ab.id}" ${!isOwned ? 'disabled' : ''}>${!isOwned ? 'Не отримано' : (eq ? 'Зняти' : 'Екіпірувати')}</button>`}${isOwned ? `<button class="upg-btn" data-upg-skill="${ab.id}" ${canUpg ? '' : 'disabled'}>Апгрейд (потрібно ${upgCost + 1} дублів)</button>` : ''}</div>`;
             }).join('')}</div>`;
           sh.querySelectorAll('[data-buy-prem]').forEach(b => { b.onclick = () => { const id = b.dataset.buyPrem, ab = ABILITIES.find(x => x.id === id); state.inventory.push({ id, count: 1 }); state.skillLevels[id] = Math.max(3, getSkillLv(id)); if (!state.equipped.includes(id) && state.equipped.length < state.unlockedSlots) state.equipped.push(id); saveNow(true); renderDrawer(); syncHud(); toast(`Придбано: ${ab.name}`); }; });
           sh.querySelectorAll('[data-toggle-eq]').forEach(b => { b.onclick = () => { const id = b.dataset.toggleEq, ab = ABILITIES.find(a => a.id === id); if (ab.passive) state.passives = state.passives.includes(id) ? state.passives.filter(x => x !== id) : [...state.passives, id].slice(0, MAX_PASSIVE_SLOTS); else state.equipped = state.equipped.includes(id) ? state.equipped.filter(x => x !== id) : [...state.equipped, id].slice(0, state.unlockedSlots); syncDrones(); saveNow(true); renderDrawer(); syncHud(); }; });
+          sh.querySelectorAll('[data-upg-skill]').forEach(b => { b.onclick = () => { const id = b.dataset.upgSkill, invItem = state.inventory.find(x => x.id === id), cost = getSkillUpgradeCost(id); if (!invItem || invItem.count <= cost) return; invItem.count -= cost; state.skillLevels[id] = getSkillLv(id) + 1; saveNow(true); renderDrawer(); syncHud(); toast(`Рівень навику підвищено!`); }; });
         } else if (activeDrawer === 'perks') {
           sh.innerHTML = `<div class="sheet-head"><h2>Перки та фони</h2><button class="close-x" id="closeSheet">✕</button></div>
             <div class="card"><div class="row"><div><b>Рестарт рівнів</b><div class="perk-meta">Рестартів: ${state.resetCount10 || 0} · Множник золота: x${getResetGoldMult().toFixed(2)}</div></div><button class="btn gold" id="drawerRestart10" ${!canRestart10() ? 'disabled' : ''}>Рестарт</button></div></div>
